@@ -2,6 +2,8 @@ import "server-only";
 
 import { revalidatePath, revalidateTag } from "next/cache";
 
+import { purgeNginxCacheBestEffort } from "@/lib/nginx-cache";
+
 export const modCacheTags = {
   characters: "mods:characters",
   detail: (id: string) => `mods:detail:${id}`,
@@ -24,6 +26,10 @@ export const modCacheTags = {
 export function revalidatePublicModCaches(modId?: string) {
   revalidateTag(modCacheTags.characters, "default");
   revalidateTag(modCacheTags.list, "default");
+  // 香港反代那层（`location = /api/mods` 缓存 6 小时、且忽略 Cache-Control）清不到
+  // revalidateTag —— 不主动删文件的话，后台上传的新 mod 在角色分类页最多滞后 6 小时。
+  // 每日脚本自己还会 ssh 清一次，重复执行无害（见 src/lib/nginx-cache.ts）。
+  purgeNginxCacheBestEffort();
   // 正常时期（Supabase 通）这条缓存条目根本不会被读，清它零代价；
   // 网关被锁时它就是前台的全部内容，必须跟着失效。
   //
