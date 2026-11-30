@@ -4,6 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * 大屏 / 高 PPI 屏幕的「100% 缩放」补偿断点（见文件下方同名注释块）。
+ * 用 Tailwind 自定义变体，让单个类也能挂条件：
+ *   `wide-hd:pt-[6vh]` → 只在 ≥1920×1150 的视口生效。
+ */
+@custom-variant wide-hd (@media (min-width: 1920px) and (min-height: 1150px));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -374,6 +381,58 @@
       linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
     background-size: 28px 28px;
   }
+}
+
+/* ==========================================================================
+   大屏「100% 缩放」补偿（2026-11-30，用户反馈首页要拉到 150% 才看得清）
+
+   背景：2560×1600 / 2880×1800 这类屏幕在 Windows 显示缩放 100% 时，浏览器
+   CSS 视口就是 2560 宽、DPR=1 —— 1 CSS px 只有 ~0.13mm。而站点是按 1440–1700
+   画布调的（版心 max-w 1680px、正文 14–15px、贴纸标签 8–11px），于是整页在
+   物理上只有设计尺寸的 ~2/3，必须按浏览器 150% 才回到正常观感。
+
+   为什么不用 CSS `zoom` / `transform: scale` 直接模拟 150%：
+   实测（Chrome 26 headless，1280×800 视口）`html{zoom:2}` 会把 `100vh`
+   撑成 1600px（scrollHeight 也翻倍）。首页 snap 容器、/mods 应用壳、详情抽屉
+   这些「整屏高度」外壳全部会溢出视口，代价远大于收益。这里改为**只放大 rem**：
+   根字号随视口宽度线性抬升，凡 rem 决定的字号/间距/版心一起变大，vh 与 px
+   边框、阴影保持原样，整屏布局不受影响。
+
+   斜率取「1920 → 16px，2560 → 22px（1.375×）」，档位接近用户实测的 150%。
+   条件带 min-height：2560×1080 这类「宽而矮」的带鱼屏不参与，否则首页 Hero
+   卡会撑出 100vh 的吸附区（卡片高度 = 轮播 35rem + 内边距，已经按 22px 根字号算过）。
+   ========================================================================== */
+@media (min-width: 1920px) and (min-height: 1150px) {
+  /*
+   * 版心 `max-w-[1680px]` 已同步改成 `max-w-[105rem]`（= 1680px @16px），
+   * 所以根字号抬到 22px 时会变成 2310px，和浏览器 150% 缩放时的「版心铺满」
+   * 观感一致；其余间距/圆角/控件高度都是 rem，自动跟随。
+   */
+  html {
+    font-size: clamp(16px, calc(0.9375vw - 2px), 22px);
+  }
+
+  /*
+   * 站内还有约 500 处固定 px 的贴纸小字（`text-[8px]`～`text-[15px]`：
+   * 导航标签、徽标、卡片元信息）。rem 抬升管不到它们，这里按同一比例线性放大：
+   *   size(vw) = base/16 × root(vw) = base×0.05859vw − base×0.125px
+   * 上限即 base×1.375，与根字号同步。
+   *
+   * 选择器用 class 子串匹配（本文件下方 `.zzz-skin-scope [class*="bg-white/"]`
+   * 是同样的写法），因此 `md:text-[10px]` 这类带变体的 token 也会命中；
+   * `text-[10px]` 不会误伤 `text-[100px]`。
+   *
+   * ⚠️ 新增固定 px 字号时，若它需要跟随大屏缩放，请改用 rem；
+   *    或者把新档位补到下面（按同样公式）。
+   */
+  [class*="text-[8px]"] { font-size: clamp(8px, calc(0.4688vw - 1px), 11px); }
+  [class*="text-[9px]"] { font-size: clamp(9px, calc(0.5273vw - 1.125px), 12.375px); }
+  [class*="text-[10px]"] { font-size: clamp(10px, calc(0.5859vw - 1.25px), 13.75px); }
+  [class*="text-[11px]"] { font-size: clamp(11px, calc(0.6445vw - 1.375px), 15.125px); }
+  [class*="text-[12px]"] { font-size: clamp(12px, calc(0.7031vw - 1.5px), 16.5px); }
+  [class*="text-[13px]"] { font-size: clamp(13px, calc(0.7617vw - 1.625px), 17.875px); }
+  [class*="text-[14px]"] { font-size: clamp(14px, calc(0.8203vw - 1.75px), 19.25px); }
+  [class*="text-[15px]"] { font-size: clamp(15px, calc(0.8789vw - 1.875px), 20.625px); }
 }
 
 /* Neo 模式默认 */

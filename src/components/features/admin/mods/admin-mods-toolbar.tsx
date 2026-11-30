@@ -172,7 +172,7 @@ export function AdminModsToolbar({ filters, rightSlot, batchRow }: AdminModsTool
           </DropdownMenu>
 
           {/* 关键词搜索 (GET 表单，隐藏 inputs 保留非默认参数) */}
-          <form method="GET" action="/admin/mods" className="flex min-w-[200px] flex-1 items-center gap-2">
+          <form method="GET" action="/admin/mods" className="flex min-w-[12.5rem] flex-1 items-center gap-2">
             {filters.gameKey ? <input type="hidden" name="game" value={filters.gameKey} /> : null}
             {filters.status && filters.status !== "all" ? <input type="hidden" name="status" value={filters.status} /> : null}
             {filters.sort && filters.sort !== "latest" ? <input type="hidden" name="sort" value={filters.sort} /> : null}

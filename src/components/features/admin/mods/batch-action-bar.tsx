@@ -142,7 +142,7 @@ export function BatchActionBar({ selectedIds, onClearSelection, variant = "float
         <div className="mt-3 flex w-full flex-wrap items-center gap-3 border-t-4 border-black pt-3">{content}</div>
       ) : (
         <div className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-center">
-          <div className="mx-4 mb-4 flex w-full max-w-[1680px] flex-wrap items-center gap-3 border-4 border-black bg-[#fff8ef] px-4 py-3 shadow-[8px_8px_0px_0px_#000]">
+          <div className="mx-4 mb-4 flex w-full max-w-[105rem] flex-wrap items-center gap-3 border-4 border-black bg-[#fff8ef] px-4 py-3 shadow-[8px_8px_0px_0px_#000]">
             {content}
           </div>
         </div>

@@ -77,7 +77,7 @@ function ZenlessCompactCardSkeleton({ index }: { index: number }) {
 
 export function ZenlessModsPageSkeleton() {
   return (
-    <main className="relative -mt-[74px] mx-auto flex min-h-screen w-full max-w-[1680px] flex-col overflow-hidden px-4 pb-0 pt-0 sm:px-5 lg:px-6">
+    <main className="relative -mt-[74px] mx-auto flex min-h-screen w-full max-w-[105rem] flex-col overflow-hidden px-4 pb-0 pt-0 sm:px-5 lg:px-6">
       <ZenlessBackgroundSkeleton className="absolute inset-x-0 top-0 h-[18vh] min-h-[260px]" />
       <section className="relative z-10 grow pr-0 xl:pr-[268px]">
         <div className="max-w-xl pb-2 pt-[88px]">

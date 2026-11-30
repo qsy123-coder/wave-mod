@@ -13,7 +13,7 @@ const navItems = [
 export function WuwaHomeNav() {
   return (
     <header className="absolute inset-x-0 top-0 z-30 h-14 border-b border-white/[0.08] bg-[#05070c]/90 shadow-[0_10px_32px_rgba(0,0,0,0.42)] backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1440px] items-center px-8 xl:px-11">
+      <div className="mx-auto flex h-full max-w-[90rem] items-center px-8 xl:px-11">
         <Link href="/" className="flex h-full w-[226px] shrink-0 items-center gap-4 text-white">
           <span className="font-serif text-[34px] font-black uppercase leading-none tracking-[-0.16em] text-white drop-shadow-[0_0_18px_rgba(255,255,255,0.16)]">
             XL

@@ -270,7 +270,7 @@ export default function AdminModsPage({
   searchParams?: Promise<SearchParams>;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] flex-col px-4 pt-5 sm:px-6 lg:h-[calc(100vh-100px)] lg:px-8">
+    <div className="mx-auto flex w-full max-w-[105rem] flex-col px-4 pt-5 sm:px-6 lg:h-[calc(100vh-100px)] lg:px-8">
       <Suspense fallback={<AdminModsSkeleton />}>
         <AdminModsContent searchParams={searchParams!} />
       </Suspense>

@@ -22,7 +22,7 @@ export default async function AdminTroubleshootingPage() {
     .map((cat) => ({ key: cat.key, label: cat.label }));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+    <div className="mx-auto flex w-full max-w-[105rem] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <MotionReveal delay={0.04} rotate={-1}>
         <section
           className="inline-flex items-center gap-3 border-4 border-black px-5 py-4 shadow-[8px_8px_0px_0px_#000]"

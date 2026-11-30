@@ -110,10 +110,10 @@ export default function HomePage() {
                高度基准用"仅导航栏行"的 --home-hero-h（恒定），而非含横条的 --site-header-h，
                这样顶部横条开/关时大卡片与导航栏的间距保持不变。 */}
           <section
-            className="relative flex w-full items-center pt-[11vh] pb-[15vh] h-[calc(100vh-var(--home-hero-h))]"
+            className="relative flex w-full items-center pt-[11vh] pb-[15vh] wide-hd:pt-[6vh] wide-hd:pb-[8vh] h-[calc(100vh-var(--home-hero-h))]"
             style={{ scrollSnapAlign: "start", scrollSnapStop: "always" }}
           >
-            <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-5 lg:px-6">
+            <div className="mx-auto w-full max-w-[105rem] px-4 sm:px-5 lg:px-6">
               {/* 左半文案是静态的、渲染即得；只有右半轮播要等 getFeaturedMods。
                   外壳与左半抽到 HomeHeroIntro，跨页导航骨架复用同一份（见 page-skeletons.tsx）。 */}
               <HomeHeroIntro

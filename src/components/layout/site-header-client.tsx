@@ -220,7 +220,7 @@ export function SiteHeaderClient({ topBar }: SiteHeaderClientProps) {
       aria-hidden={headerImmersive || undefined}
     >
       {topBar}
-      <div ref={navRowRef} className="mx-auto flex w-full max-w-[1680px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div ref={navRowRef} className="mx-auto flex w-full max-w-[105rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* 左侧组：Logo + 游戏切换 + 导航 */}
         <div className="flex items-center gap-4">
         <MotionReveal delay={0.02} rotate={-2}>
@@ -369,8 +369,8 @@ export function SiteHeaderClient({ topBar }: SiteHeaderClientProps) {
         </div>
 
         {/* 中间搜索 */}
-        <MotionReveal delay={0.14} className="hidden max-w-[400px] flex-1 md:block mx-2">
-          <Suspense fallback={<div className="neo-card min-w-[200px] px-3 py-1.5 text-xs font-bold text-black/60" style={{ background: "var(--neo-search)" }}>加载搜索…</div>}>
+        <MotionReveal delay={0.14} className="hidden max-w-[25rem] flex-1 md:block mx-2">
+          <Suspense fallback={<div className="neo-card min-w-[12.5rem] px-3 py-1.5 text-xs font-bold text-black/60" style={{ background: "var(--neo-search)" }}>加载搜索…</div>}>
             <SiteSearchForm />
           </Suspense>
         </MotionReveal>

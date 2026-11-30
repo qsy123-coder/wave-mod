@@ -36,7 +36,7 @@ async function ZenlessRankingContent({ game, character, period }: Props) {
     <div className="h-[calc(100vh-74px)] sm:h-[calc(100vh-80px)] lg:h-[calc(100vh-74px)] flex flex-col zzz-ranking-bg overflow-hidden">
       <ZenlessRankingHero />
 
-      <div className="flex-1 min-h-0 mx-auto w-full max-w-[1680px] px-4 pb-4 sm:px-5 lg:px-6 flex flex-col">
+      <div className="flex-1 min-h-0 mx-auto w-full max-w-[105rem] px-4 pb-4 sm:px-5 lg:px-6 flex flex-col">
         {/* Mobile: filter row */}
         <div className="mb-4 flex gap-2 overflow-x-auto lg:hidden">
           <ZenlessRankingSidebarLeft

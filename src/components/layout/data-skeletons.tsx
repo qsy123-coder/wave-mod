@@ -9,7 +9,7 @@ export function FeaturedCarouselSkeleton() {
     <MotionReveal delay={0.14} y={32} rotate={2}>
       <div className="neo-card-lg relative rotate-2 p-3" style={{ background: "var(--neo-panel)" }}>
         <div className="relative overflow-hidden border-4 border-black bg-black">
-          <div className="h-[500px] w-full animate-pulse bg-[var(--neo-muted)] md:h-[560px]" />
+          <div className="h-[31.25rem] w-full animate-pulse bg-[var(--neo-muted)] md:h-[35rem]" />
           <div className="absolute left-3 top-3 flex gap-2">
             <SkeletonBar className="h-7 w-20" />
             <SkeletonBar className="h-7 w-16 rotate-2" />

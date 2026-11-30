@@ -25,7 +25,7 @@ export function ZenlessGlassNav({ game }: ZenlessGlassNavProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b-2 border-black/75 text-black shadow-[0_4px_0px_0px_rgba(0,0,0,0.7)]">
       <div className="absolute  inset-0 bg-[rgba(255,253,245,0.01)] backdrop-blur-[2px]" />
-      <div className="relative mx-auto flex h-[58px] w-full max-w-[1680px] items-center gap-2 px-2 sm:px-3 lg:px-3 xl:px-4">
+      <div className="relative mx-auto flex h-[58px] w-full max-w-[105rem] items-center gap-2 px-2 sm:px-3 lg:px-3 xl:px-4">
         <Link
           href={game.nav.home}
           className="group flex min-w-0 items-center gap-2"
@@ -113,7 +113,7 @@ export function ZenlessGlassNav({ game }: ZenlessGlassNavProps) {
         </div>
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[1680px] items-center gap-1.5 overflow-x-auto px-2 pb-2 sm:px-3 lg:hidden">
+      <div className="relative mx-auto flex w-full max-w-[105rem] items-center gap-1.5 overflow-x-auto px-2 pb-2 sm:px-3 lg:hidden">
         {zenlessNavItems.map((item, index) => (
           <Link
             key={item.href}

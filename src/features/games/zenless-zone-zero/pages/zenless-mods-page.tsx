@@ -50,7 +50,7 @@ export async function ZenlessModsPage({ game, searchParams }: Props) {
     ]);
 
   return (
-    <main className="relative -mt-[74px] mx-auto min-h-screen w-full max-w-[1680px] overflow-hidden px-4 pb-4 pt-0 sm:px-5 lg:px-6">
+    <main className="relative -mt-[74px] mx-auto min-h-screen w-full max-w-[105rem] overflow-hidden px-4 pb-4 pt-0 sm:px-5 lg:px-6">
       <ZenlessModsBackground />
       <section className="relative z-10 min-h-[620px] pr-0 xl:pr-[268px]">
         <MotionReveal delay={0.02} y={18} rotate={-1}>

@@ -26,7 +26,7 @@ export default function SiteLayout({
         去掉边界后导航栏直接进静态外壳，没有骨架、没有换入。
       */}
       <SiteHeader />
-      <main className="mx-auto w-full max-w-[1680px] px-4 sm:px-5 lg:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[105rem] px-4 sm:px-5 lg:px-6">{children}</main>
       <ConditionalFooter />
     </div>
   );

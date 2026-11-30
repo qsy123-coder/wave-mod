@@ -4,7 +4,7 @@ export function SiteHeaderSkeleton() {
       className="sticky top-0 z-50 border-b-4 border-black"
       style={{ background: "var(--neo-nav)" }}
     >
-      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
         {/* Logo placeholder */}
         <div className="flex items-center gap-3 rounded border-4 border-black px-4 py-3" style={{ background: "var(--neo-accent)" }}>
           <span className="flex size-11 items-center justify-center border-4 border-black bg-white text-base font-black">

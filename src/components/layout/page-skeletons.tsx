@@ -32,7 +32,7 @@ const SITE_BG =
 const GALLERY_BG = "bg-[rgb(1,5,19)]";
 
 /** 站点内容宽容器，与 `(site)/layout.tsx` 的 `main` 一致。 */
-const SITE_WIDTH = "mx-auto w-full max-w-[1680px] px-4 sm:px-5 lg:px-6";
+const SITE_WIDTH = "mx-auto w-full max-w-[105rem] px-4 sm:px-5 lg:px-6";
 
 export type PageSkeleton = {
   /** 覆盖层背景，必须与目标页一致（否则切换瞬间闪底色） */
@@ -265,7 +265,7 @@ function HomePageSkeleton() {
          * `min-h-[30px] ... md:flex`。**改那边的高度时这里要跟着改。**
          */}
         <div aria-hidden className="hidden h-[30px] md:block" />
-        <section className="relative flex w-full items-center h-[calc(100vh-var(--home-hero-h))] pt-[11vh] pb-[15vh] max-md:h-auto max-md:pt-4 max-md:pb-4">
+        <section className="relative flex w-full items-center h-[calc(100vh-var(--home-hero-h))] pt-[11vh] pb-[15vh] wide-hd:pt-[6vh] wide-hd:pb-[8vh] max-md:h-auto max-md:pt-4 max-md:pb-4">
           <div className={SITE_WIDTH}>
             <HomeHeroIntro right={<FeaturedCarouselSkeleton />} />
           </div>

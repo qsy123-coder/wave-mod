@@ -163,7 +163,7 @@ export function LazyHomeLower() {
         imagePosition="50% 35%"
         fullscreen
       />
-      <div className="mx-auto w-full max-w-[1680px]">
+      <div className="mx-auto w-full max-w-[105rem]">
         <ZenlessLowerHome
           game={game}
           latestMods={resolved.latestMods}
