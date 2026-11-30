@@ -158,4 +158,37 @@ describe("GET /api/mods —— 缓存头", () => {
     expect(response.headers.get("Cache-Control")).not.toContain("no-store");
     expect(response.headers.get("Cache-Control")).not.toContain("private");
   });
+
+  /**
+   * 降级响应（读库失败 → 兜底快照）必须显式告诉反代「别存」。
+   *
+   * 反代那个 location 是 `proxy_ignore_headers Cache-Control`，只设 no-store
+   * 挡不住；它按 `proxy_no_cache $upstream_http_x_wavemod_degraded` 判断，
+   * 所以这个头是整条链路的关键，不是可选装饰。
+   */
+  it("降级响应：no-store + X-Wavemod-Degraded，且标记不出现在 JSON 里", async () => {
+    getPublicModsPageMock.mockResolvedValue({
+      degraded: true,
+      hasMore: false,
+      items: [],
+      nextPage: null,
+      page: 1,
+      pageSize: 12,
+      relaxed: false,
+      totalCount: 0,
+      totalPages: 1,
+    });
+
+    const response = await GET(request("page=1&pageSize=12"));
+    const body = await response.json();
+
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Wavemod-Degraded")).toBe("1");
+    expect(body).not.toHaveProperty("degraded");
+  });
+
+  it("正常响应不带降级标记", async () => {
+    const response = await GET(request("page=1&pageSize=12"));
+    expect(response.headers.get("X-Wavemod-Degraded")).toBeNull();
+  });
 });

@@ -81,9 +81,34 @@ export async function GET(request: NextRequest) {
    * 所以这里只影响中间缓存，不影响任何访客看到的数据新鲜度。
    */
   const maxAge = query ? 60 : 1800;
-  const cacheControl = `public, s-maxage=${maxAge}, stale-while-revalidate=3600`;
 
-  return NextResponse.json(result, {
-    headers: { "Cache-Control": cacheControl },
-  });
+  /**
+   * 降级数据（数据库读失败 → 兜底快照）**绝不能进共享缓存**。
+   *
+   * 2026-11-30 的实际故障：应用读库超时 5 秒，回退到 11-29 的快照并回了 200；
+   * 香港反代 `location = /api/mods` 是 `proxy_cache_valid 200 21600s` 且
+   * `proxy_ignore_headers Cache-Control`，于是这条「昨天的数据」被当成正常结果
+   * 钉了 6 小时 —— 角色分类页的新 mod 一直到缓存过期才出现，而「全部」页
+   * 是服务端渲染（HTML 只缓存 600 秒）所以 10 分钟内自愈。
+   *
+   * 所以降级响应同时做两件事：
+   *   1. `Cache-Control: no-store` —— 给不忽略 Cache-Control 的缓存层；
+   *   2. `X-Wavemod-Degraded: 1` —— 给香港反代，它用
+   *      `proxy_no_cache $upstream_http_x_wavemod_degraded` 判断（nginx 会忽略
+   *      Cache-Control，所以光有第 1 条挡不住它）。
+   * 两条都只影响这一次响应，数据库一恢复下一次就是正常的可缓存响应。
+   */
+  const degraded = result.degraded === true;
+  const { degraded: _degraded, ...body } = result;
+  const headers: Record<string, string> = {
+    "Cache-Control": degraded
+      ? "no-store"
+      : `public, s-maxage=${maxAge}, stale-while-revalidate=3600`,
+  };
+
+  if (degraded) {
+    headers["X-Wavemod-Degraded"] = "1";
+  }
+
+  return NextResponse.json(body, { headers });
 }

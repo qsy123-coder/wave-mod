@@ -268,7 +268,11 @@ server {
         proxy_cache_valid 200 21600s;
         proxy_ignore_headers Cache-Control Expires Set-Cookie;
         proxy_cache_bypass $cache_bypass_method $arg_query;
-        proxy_no_cache $cache_bypass_method;
+        # $upstream_http_x_wavemod_degraded：应用读库失败、回退兜底快照时 /api/mods
+        # 会回这个头。**降级响应绝不落盘** —— 2026-11-30 一次 5 秒的数据库连接超时
+        # 被这里钉成 6 小时，表现就是「角色分类页今天的新 mod 不出现，全部页正常」。
+        # 只忽略 Cache-Control 不够：本 location 显式 proxy_ignore_headers 了它。
+        proxy_no_cache $cache_bypass_method $upstream_http_x_wavemod_degraded;
         proxy_cache_lock on;
         # http_403：2026-10-31 10:53–11:08 UTC+8 Vercel 的 sys_dos_mitigation 把
         # 香港机的出口 IP（45.135.119.204）整段判成攻击源，所有回源请求都被

@@ -82,10 +82,16 @@ let modsMemo: { gameKey: string; mods: SiteMod[]; expiresAt: number } | null = n
 
 /**
  * 取回整表**领域对象**：命中进程内缓存直接返回，否则查一次库并缓存 5 分钟。
+ *
+ * 返回值多带一个 `degraded`：这次拿到的是实时数据，还是兜底快照。
+ * 快照路径**不写进程内缓存**（与原来一致），所以数据库一恢复就立刻回到实时数据。
  */
-async function getAllPublishedMods(gameKey: string, strict = false): Promise<SiteMod[]> {
+async function getAllPublishedMods(
+  gameKey: string,
+  strict = false,
+): Promise<{ mods: SiteMod[]; degraded: boolean }> {
   if (modsMemo && modsMemo.gameKey === gameKey && Date.now() < modsMemo.expiresAt) {
-    return modsMemo.mods;
+    return { mods: modsMemo.mods, degraded: false };
   }
 
   try {
@@ -101,7 +107,7 @@ async function getAllPublishedMods(gameKey: string, strict = false): Promise<Sit
 
     const mods = rows.map(mapMod);
     modsMemo = { gameKey, mods, expiresAt: Date.now() + MODS_MEMO_TTL_MS };
-    return mods;
+    return { mods, degraded: false };
   } catch (error) {
     // strict：调用方（列表页缓存）需要知道「这是兜底结果」，否则会把快照固化一整个 TTL。
     // 见 getPublicModsPage 的 catch —— 那边会退回到不缓存的老路径。
@@ -113,8 +119,12 @@ async function getAllPublishedMods(gameKey: string, strict = false): Promise<Sit
     logger.warn("[mods] Supabase 读取失败，回退到本地快照", {
       error: error instanceof Error ? error.message : "unknown",
     });
-    // 快照里存的是原始行，走与正常路径同一个 mapMod，保证两条路径产出的对象形状一致
-    return (await getSnapshotRows(gameKey)).map((row) => mapMod(row as ModRow));
+    // 快照里存的是原始行，走与正常路径同一个 mapMod，保证两条路径产出的对象形状一致。
+    // degraded 必须跟着走：反代那一层要靠它决定「绝不缓存」。
+    return {
+      mods: (await getSnapshotRows(gameKey)).map((row) => mapMod(row as ModRow)),
+      degraded: true,
+    };
   }
 }
 
@@ -248,12 +258,15 @@ async function withLiveEngagement(mods: SiteMod[]): Promise<SiteMod[]> {
 async function loadPublicMods(
   filters: PublicModsFilters,
   options: LoadPublicModsOptions = {},
-): Promise<{ mods: SiteMod[]; relaxed: boolean }> {
+): Promise<{ mods: SiteMod[]; relaxed: boolean; degraded: boolean }> {
   const { gameKey = defaultGameKey, sort = "default" } = filters;
 
   let allMods: SiteMod[];
+  let degraded = false;
   try {
-    allMods = await getAllPublishedMods(gameKey, options.strict);
+    const loaded = await getAllPublishedMods(gameKey, options.strict);
+    allMods = loaded.mods;
+    degraded = loaded.degraded;
   } catch (error) {
     // 缓存回填那条路必须把错误抛出去（见 LoadPublicModsOptions.strict）。
     if (options.strict) throw error;
@@ -261,7 +274,8 @@ async function loadPublicMods(
     // Supabase env 缺失、或某批拉取失败：回退空列表（与改动前行为一致），
     // 且失败结果不会被写入缓存，下一请求会重试。
     logger.warn("[mods] getPublicMods failed, fallback to empty list", { error: error instanceof Error ? error.message : "unknown" });
-    return { mods: [], relaxed: false };
+    // 空列表同样是降级结果：不能让它被反代缓存 6 小时。
+    return { mods: [], relaxed: false, degraded: true };
   }
 
   // filter/sort 保持在内存中完成：applyModQueryFilters 用 filter、applyModSort/sortModsByHot
@@ -285,7 +299,7 @@ async function loadPublicMods(
    */
   const rankedMods = rankModsByQuery(sortedMods, filtered.queryRanks, filtered.relaxed);
 
-  return { mods: rankedMods, relaxed: filtered.relaxed };
+  return { mods: rankedMods, relaxed: filtered.relaxed, degraded };
 }
 
 export async function getPublicMods(limit?: number, filters: PublicModsFilters = {}) {
@@ -431,7 +445,7 @@ async function computeModsPage(
   options: LoadPublicModsOptions = {},
   query?: string,
 ): Promise<ModsPage> {
-  const { mods, relaxed } = await loadPublicMods(
+  const { mods, relaxed, degraded } = await loadPublicMods(
     {
       character: args.character || undefined,
       direct: args.direct,
@@ -443,7 +457,9 @@ async function computeModsPage(
     options,
   );
 
-  return paginateMods(mods, args.page, args.pageSize, relaxed);
+  const page = paginateMods(mods, args.page, args.pageSize, relaxed);
+  // 正常路径不写这个字段：页面/客户端都不需要它，只有 /api/mods 的缓存头判断用。
+  return degraded ? { ...page, degraded: true } : page;
 }
 
 const getCachedModsPage = unstable_cache(
@@ -542,7 +558,7 @@ export async function getPublicModsByIds(ids: string[], gameKey = defaultGameKey
 
   let allMods: SiteMod[];
   try {
-    allMods = await getAllPublishedMods(gameKey);
+    ({ mods: allMods } = await getAllPublishedMods(gameKey));
   } catch (error) {
     logger.warn("[mods] getPublicModsByIds failed, fallback to empty list", {
       error: error instanceof Error ? error.message : "unknown",

@@ -153,5 +153,15 @@ export type PaginatedResult<T> = {
  * 命中数排序 —— 前端据此渲染那条「没有精确匹配」的提示。**它是当次结果的属性，不是
  * 用户的意图**，所以不进 URL，由服务端每次按同一份筛选重算（因此每页的值一致）。
  * 只有显式打开 `relaxQuery` 的路径（/api/mods）才可能为 true。
+ *
+ * `degraded`：这一页是不是**降级数据**（数据库读失败、回退到兜底快照）。
+ * 它不是给前端显示用的，而是给 `/api/mods` 决定缓存头：降级响应绝不能进
+ * 反代/共享缓存，否则一次 5 秒的数据库抖动会被 nginx 钉住 6 小时 ——
+ * 2026-11-30 角色分类页「今天的新 mod 不出现」就是这条链路。
+ * 正常路径不带这个字段；出口前会被剥掉，不出现在 JSON 里。
  */
-export type ModsPage = PaginatedResult<SiteMod> & { relaxed: boolean; totalCount: number };
+export type ModsPage = PaginatedResult<SiteMod> & {
+  relaxed: boolean;
+  totalCount: number;
+  degraded?: boolean;
+};
