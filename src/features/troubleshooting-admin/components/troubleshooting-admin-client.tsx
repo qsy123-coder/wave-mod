@@ -1,15 +1,24 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   AlertTriangle,
+  Bold,
   CheckCircle2,
   ImagePlus,
+  Italic,
+  Link2,
+  List as ListIcon,
+  ListOrdered,
   LoaderCircle,
+  Minus,
   Plus,
+  Quote,
   Save,
   Trash2,
 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 
 import {
@@ -18,8 +27,21 @@ import {
 } from "@/actions/admin/troubleshooting-actions";
 import { convertToWebP, getCosSign, uploadToCos } from "@/lib/cos/client-upload";
 import { COS_IMG_THUMB, COS_MAX_IMAGE_BYTES, COS_IMAGE_CONTENT_TYPES, formatCosFileSize, withCosImageTransform } from "@/lib/cos/shared";
+import { troubleshootingMarkdownComponents } from "@/features/troubleshooting/markdown-components";
 import { extractImageUrls, removeImageFromMarkdown } from "@/features/troubleshooting/content-source";
+import {
+  insertBlock,
+  prefixSelectedLines,
+  wrapSelection,
+  type TextEdit,
+} from "@/features/troubleshooting-admin/markdown-edit";
 import type { TroubleshootingEntryRow } from "@/features/troubleshooting-admin/types";
+
+/**
+ * 新建条目的正文起点：现有问答几乎都是「**解决方法** + 步骤」，先给个示例，
+ * 不会 Markdown 的人照着自己的内容改即可；不需要就整段删掉。
+ */
+const NEW_BODY_TEMPLATE = "**解决方法**\n\n";
 
 type CategoryOption = { key: string; label: string };
 
@@ -75,13 +97,35 @@ function insertAtCursor(textarea: HTMLTextAreaElement | null, snippet: string, c
   return next;
 }
 
+/** 工具栏小按钮：统一的 neo 样式，避免七个按钮各写一长串 class */
+function ToolButton({
+  children,
+  onClick,
+  title,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  title: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className="inline-flex items-center gap-1 border-[2px] border-black bg-white px-1.5 py-0.5 text-[10px] font-black text-black transition hover:bg-[var(--neo-accent)]"
+    >
+      {children}
+    </button>
+  );
+}
+
 export function TroubleshootingAdminClient({ categories, initialEntries }: Props) {
   const [entries, setEntries] = useState<TroubleshootingEntryRow[]>(initialEntries);
   const [draft, setDraft] = useState<Draft>(() =>
     initialEntries[0]
       ? draftFromEntry(initialEntries[0])
       : {
-          bodyMd: "",
+          bodyMd: NEW_BODY_TEMPLATE,
           categoryKey: categories[0]?.key ?? "",
           id: null,
           isPublished: true,
@@ -115,6 +159,30 @@ export function TroubleshootingAdminClient({ categories, initialEntries }: Props
   const patchDraft = (patch: Partial<Draft>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
     setDirty(true);
+  };
+
+  /**
+   * 把工具栏操作的「新全文 + 新选区」写回编辑器，并在下一帧恢复光标 ——
+   * textarea 是受控的，value 要等 React 重渲染才更新，提前 setSelectionRange 会用错位置。
+   */
+  const applyTextEdit = (edit: TextEdit) => {
+    setDraft((prev) => ({ ...prev, bodyMd: edit.text }));
+    setDirty(true);
+    requestAnimationFrame(() => {
+      const el = bodyRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    });
+  };
+
+  /** 取当前选区跑一次变换；没聚焦时退化为文末光标 */
+  const runToolbar = (transform: (value: string, start: number, end: number) => TextEdit) => {
+    const value = draft.bodyMd;
+    const el = bodyRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? start;
+    applyTextEdit(transform(value, start, end));
   };
 
   const confirmDiscard = () =>
@@ -194,7 +262,7 @@ export function TroubleshootingAdminClient({ categories, initialEntries }: Props
         setDraft(draftFromEntry(remaining[0]));
       } else {
         setDraft({
-          bodyMd: "",
+          bodyMd: NEW_BODY_TEMPLATE,
           categoryKey: categories[0]?.key ?? "",
           id: null,
           isPublished: true,
@@ -424,10 +492,49 @@ export function TroubleshootingAdminClient({ categories, initialEntries }: Props
         </label>
 
         <div className="mt-3">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-[0.16em] text-black/50">
-              正文（Markdown）
+          <div className="mb-1 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[10px] font-black uppercase tracking-[0.16em] text-black/50">
+              正文
             </span>
+
+            {/* 可视化工具栏：选中文字点一下就行，不用记 Markdown 语法 */}
+            <ToolButton title="加粗选中文字" onClick={() => runToolbar((v, s, e) => wrapSelection(v, s, e, "**"))}>
+              <Bold className="size-3" /> 加粗
+            </ToolButton>
+            <ToolButton title="斜体" onClick={() => runToolbar((v, s, e) => wrapSelection(v, s, e, "*"))}>
+              <Italic className="size-3" /> 斜体
+            </ToolButton>
+            <ToolButton
+              title="把选中的行变成编号列表"
+              onClick={() => runToolbar((v, s, e) => prefixSelectedLines(v, s, e, (i) => `${i + 1}. `))}
+            >
+              <ListOrdered className="size-3" /> 编号
+            </ToolButton>
+            <ToolButton
+              title="把选中的行变成项目符号列表"
+              onClick={() => runToolbar((v, s, e) => prefixSelectedLines(v, s, e, () => "- "))}
+            >
+              <ListIcon className="size-3" /> 列表
+            </ToolButton>
+            <ToolButton
+              title="把选中的行变成引用提示块"
+              onClick={() => runToolbar((v, s, e) => prefixSelectedLines(v, s, e, () => "> "))}
+            >
+              <Quote className="size-3" /> 引用
+            </ToolButton>
+            <ToolButton
+              title="把选中的文字变成链接（再填网址）"
+              onClick={() => runToolbar((v, s, e) => wrapSelection(v, s, e, "[", "](https://)"))}
+            >
+              <Link2 className="size-3" /> 链接
+            </ToolButton>
+            <ToolButton
+              title="在光标处插入一条分隔线"
+              onClick={() => runToolbar((v, s, e) => insertBlock(v, s, e, "---"))}
+            >
+              <Minus className="size-3" /> 分隔线
+            </ToolButton>
+
             <button
               type="button"
               disabled={uploading}
@@ -451,17 +558,35 @@ export function TroubleshootingAdminClient({ categories, initialEntries }: Props
             />
           </div>
 
-          <textarea
-            ref={bodyRef}
-            value={draft.bodyMd}
-            onChange={(event) => patchDraft({ bodyMd: event.target.value })}
-            rows={16}
-            spellCheck={false}
-            placeholder={"**解决方法**\n\n1. …\n\n![](图片地址)"}
-            className="w-full resize-y border-[3px] border-black bg-[#fffdf7] p-3 font-mono text-xs leading-6 text-black outline-none focus:bg-white"
-          />
+          <div className="grid gap-3 lg:grid-cols-2">
+            <textarea
+              ref={bodyRef}
+              value={draft.bodyMd}
+              onChange={(event) => patchDraft({ bodyMd: event.target.value })}
+              rows={18}
+              spellCheck={false}
+              placeholder={"直接打字就行：\n\n空一行 = 新段落；\n需要加粗、列表、链接就选中文字点上面的按钮；\n图片用「上传图片」。"}
+              className="w-full resize-y border-[3px] border-black bg-[#fffdf7] p-3 text-sm leading-6 text-black outline-none focus:bg-white"
+            />
+
+            {/* 实时预览：与前台共用同一份渲染组件，所见即所得 */}
+            <div className="min-h-[220px] border-[3px] border-black bg-[#fffdf7] p-3">
+              <p className="mb-1 text-[10px] font-black uppercase tracking-[0.16em] text-black/40">
+                前台预览
+              </p>
+              <div className="space-y-1 text-sm leading-7 text-black/80">
+                {draft.bodyMd.trim() ? (
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={troubleshootingMarkdownComponents}>
+                    {draft.bodyMd}
+                  </ReactMarkdown>
+                ) : (
+                  <p className="text-xs font-bold text-black/30">（正文为空）</p>
+                )}
+              </div>
+            </div>
+          </div>
           <p className="mt-1 text-[10px] font-bold text-black/40">
-            支持 Markdown；图片用 <code>![](地址)</code>，上传按钮会自动插入到光标处。
+            不用记语法：选中文字点工具栏即可；空一行 = 新段落；图片用「上传图片」自动插入到光标处。
           </p>
         </div>
 
