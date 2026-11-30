@@ -143,3 +143,55 @@
 1. 先做个区分：这种情况要和「单独的贴图错误」「单独的模型错误」分开，先看 Q11 和 Q13。
 
 2. 如果确认是贴图和模型同时出错，直接重装 WWMI 包即可。
+
+---
+
+## Q38 · 角色界面正常，但大世界贴图错误？
+
+鸣潮 3.7 版本更新后，资源在角色界面显示正常，进入大世界后却出现贴图错误；也可能反过来，或者单条 mod 的角色贴图不正常。
+
+**解决方法**
+
+**1. 修复「角色界面正常、大世界贴图错误」**
+
+**方法一：改 Engine.ini**
+
+1. 打开 XXMI 启动器的「设置 → 通用」，点「手动编辑游戏配置」右侧的「打开 Engine.ini」。
+
+![](https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/troubleshooting/v239/q38-1.jpg)
+
+2. 滑动到文件最底部，加上下面三行代码，加完记得点保存：
+
+`r.Streaming.HiddenPrimitiveScale=50`
+
+`r.Streaming.FramesForFullUpdate=0`
+
+`r.Streaming.UsingNewKuroStreaming=0`
+
+![](https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/troubleshooting/v239/q38-2.jpg)
+
+3. 进游戏确认，还是不行就用方法二。
+
+**方法二：修复器补全贴图状态**
+
+1. 确认已经安装反虚化。
+
+2. 打开 Wuwa Mod Fixer（wuwa3.6 修复器），勾选「补全贴图状态」，点「开始修复」。
+
+![](https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/troubleshooting/v239/q38-4.jpg)
+
+3. 还是不行：重新下载 mod，按上面的步骤再修一遍；或者在修复器「备份回滚」里点「还原...」回滚后，重复上面的修复步骤。
+
+![](https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/troubleshooting/v239/q38-5.jpg)
+
+**2. 修复「角色贴图问题」**
+
+> 建议一次只修一个 mod。
+
+1. 确保已安装反虚化，在 Wuwa Mod Fixer 里直接点「开始修复」；进游戏按 F10 刷新，mod 正常就结束。
+
+2. 还是不行：勾选「应用稳定纹理」后再点「开始修复」，F10 后正常就结束。
+
+![](https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/troubleshooting/v239/q38-3.jpg)
+
+3. 还是不行：勾选「补全贴图状态」后再修复，正常就结束。
