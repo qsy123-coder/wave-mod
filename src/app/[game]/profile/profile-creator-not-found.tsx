@@ -11,7 +11,7 @@ export function ProfileCreatorNotFound({
   gameHomeHref: string;
 }) {
   return (
-    <main className="relative -mt-[74px] flex h-[calc(100vh-74px)] items-center justify-center bg-[var(--neo-panel)] pt-[74px] text-black zzz-profile-bg overflow-hidden">
+    <main className="relative -mt-[4.625rem] flex h-[calc(100vh-4.625rem)] items-center justify-center bg-[var(--neo-panel)] pt-[4.625rem] text-black zzz-profile-bg overflow-hidden">
       <div className="relative z-10 text-center">
         <div className={`${panel} mx-auto max-w-md space-y-4 p-8`}>
           <UserRound className="mx-auto size-12 text-black" />

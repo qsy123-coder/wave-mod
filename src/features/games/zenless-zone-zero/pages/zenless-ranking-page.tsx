@@ -33,7 +33,7 @@ async function ZenlessRankingContent({ game, character, period }: Props) {
     : mods;
 
   return (
-    <div className="h-[calc(100vh-74px)] sm:h-[calc(100vh-80px)] lg:h-[calc(100vh-74px)] flex flex-col zzz-ranking-bg overflow-hidden">
+    <div className="h-[calc(100vh-4.625rem)] sm:h-[calc(100vh-80px)] lg:h-[calc(100vh-4.625rem)] flex flex-col zzz-ranking-bg overflow-hidden">
       <ZenlessRankingHero />
 
       <div className="flex-1 min-h-0 mx-auto w-full max-w-[105rem] px-4 pb-4 sm:px-5 lg:px-6 flex flex-col">

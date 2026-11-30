@@ -13,7 +13,7 @@ async function ZenlessHomeContent({ game }: { game: GameConfig }) {
   ]);
 
   return (
-    <div className="-mt-[74px] min-h-screen">
+    <div className="-mt-[4.625rem] min-h-screen">
       <ZenlessHeroStage game={game} mods={featuredMods} />
       <ZenlessLowerHome game={game} latestMods={latestMods} mods={featuredMods} />
     </div>

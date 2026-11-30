@@ -14,7 +14,7 @@ const RANKING_TEXTS = [
 // 文案改中性后不再需要 game —— 那一句原本拼的是 `{game.name} community`。
 export function ZenlessRankingHero() {
   return (
-    <section className="relative -mt-[74px] mb-8 flex items-center pt-[74px] h-[180px] sm:h-[190px] lg:h-[205px] shrink-0">
+    <section className="relative -mt-[4.625rem] mb-8 flex items-center pt-[4.625rem] h-[180px] sm:h-[190px] lg:h-[205px] shrink-0">
       <div className="relative z-10 mx-auto w-full max-w-[105rem] px-5 py-3.5 sm:py-4 lg:py-4 lg:px-6">
         <span className="inline-block mb-4 -rotate-1 border-2 border-black bg-[var(--neo-accent)] px-2.5 py-0.5 text-[9px] font-black uppercase tracking-[0.18em] text-black shadow-[2px_2px_0px_0px_#000]">
           Rankings

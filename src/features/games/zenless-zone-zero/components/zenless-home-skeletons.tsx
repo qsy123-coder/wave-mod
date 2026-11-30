@@ -157,7 +157,7 @@ function ZenlessLowerHomeSkeleton() {
 
 export function ZenlessHomePageSkeleton() {
   return (
-    <div className="-mt-[74px] min-h-screen">
+    <div className="-mt-[4.625rem] min-h-screen">
       <ZenlessHomeHeroSkeleton />
       <ZenlessLowerHomeSkeleton />
     </div>

@@ -97,7 +97,7 @@ export function ZenlessHeroCarouselClient({ game, slides, copy, className, image
       {/* Fullscreen 模式：固定全屏背景图（导航栏下方），跟随轮播切换 */}
       {fullscreen && (
         <div
-          className={`fixed inset-0 top-[74px] z-0 transition-opacity duration-500 ${bgVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+          className={`fixed inset-0 top-[4.625rem] z-0 transition-opacity duration-500 ${bgVisible ? "opacity-100" : "opacity-0 pointer-events-none"}`}
         >
           {activeSlide.coverImage ? (
             <Image

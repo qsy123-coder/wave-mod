@@ -37,7 +37,7 @@ export function ProfileContent({
   const published = profile.mods.slice(0, 4);
 
   return (
-    <main className="relative -mt-[74px] h-[calc(100vh-44px)] flex flex-col overflow-hidden bg-[var(--neo-panel)] pt-[74px] text-black zzz-profile-bg">
+    <main className="relative -mt-[4.625rem] h-[calc(100vh-44px)] flex flex-col overflow-hidden bg-[var(--neo-panel)] pt-[4.625rem] text-black zzz-profile-bg">
       <div className="relative z-10 flex flex-col flex-1 min-h-0 mx-auto w-full max-w-[1500px] px-5 pb-4 lg:px-8">
         {/* 面包屑导航 */}
         <nav className="shrink-0 flex items-center gap-1.5 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-black">

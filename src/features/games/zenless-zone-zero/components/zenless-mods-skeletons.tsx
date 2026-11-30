@@ -77,7 +77,7 @@ function ZenlessCompactCardSkeleton({ index }: { index: number }) {
 
 export function ZenlessModsPageSkeleton() {
   return (
-    <main className="relative -mt-[74px] mx-auto flex min-h-screen w-full max-w-[105rem] flex-col overflow-hidden px-4 pb-0 pt-0 sm:px-5 lg:px-6">
+    <main className="relative -mt-[4.625rem] mx-auto flex min-h-screen w-full max-w-[105rem] flex-col overflow-hidden px-4 pb-0 pt-0 sm:px-5 lg:px-6">
       <ZenlessBackgroundSkeleton className="absolute inset-x-0 top-0 h-[18vh] min-h-[260px]" />
       <section className="relative z-10 grow pr-0 xl:pr-[268px]">
         <div className="max-w-xl pb-2 pt-[88px]">
@@ -92,7 +92,7 @@ export function ZenlessModsPageSkeleton() {
           </MotionReveal>
         </div>
 
-        <div className="absolute right-0 top-[74px] hidden w-[250px] space-y-2 xl:block">
+        <div className="absolute right-0 top-[4.625rem] hidden w-[250px] space-y-2 xl:block">
           <MotionReveal delay={0.16} y={20} rotate={1}>
             <div className="min-h-[190px] border-4 border-black bg-[var(--neo-panel)] p-2 shadow-[4px_4px_0_0_#000]">
               <SkeletonBar className="mb-2 h-7 w-full bg-white" />
