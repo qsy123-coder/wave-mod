@@ -43,6 +43,14 @@ export default async function AdminLayout({
             <Link href="/admin/upload" className="hover:text-[var(--neo-accent)]">
               单条上传
             </Link>
+            <span className="text-white/30">/</span>
+            <Link href="/admin/tutorial" className="hover:text-[var(--neo-accent)]">
+              教程管理
+            </Link>
+            <span className="text-white/30">/</span>
+            <Link href="/admin/troubleshooting" className="hover:text-[var(--neo-accent)]">
+              问题解答
+            </Link>
 
             <form action={adminLogoutAction} className="ml-auto">
               <button

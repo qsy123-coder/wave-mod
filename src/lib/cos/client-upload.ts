@@ -21,7 +21,12 @@ export type CosSignResult = {
 };
 
 export type CosSignInput = {
-  character: string;
+  /** 上传目录：mods（默认）/ tutorial / troubleshooting */
+  prefix?: "mods" | "tutorial" | "troubleshooting";
+  character?: string;
+  chapterKey?: string;
+  /** prefix=troubleshooting 时必填：题号或条目短标识，作为对象目录名 */
+  entryKey?: string;
   contentType: string;
   fileSize: number;
   filename: string;

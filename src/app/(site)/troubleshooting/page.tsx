@@ -1,34 +1,24 @@
-import fs from "fs";
-import path from "path";
 import { troubleshootingConfig } from "@/features/troubleshooting/troubleshooting-config";
+import { getTroubleshootingCategories } from "@/features/troubleshooting/data";
 import { TroubleshootingContent } from "@/features/troubleshooting/components/troubleshooting-content";
 
-export const metadata = {
-  title: "问题解答 — 常见问题排查指南",
-  description:
-    "安装失败、闪退、贴图错误、资源不生效？查看常见问题解答，38 个常见问题及解决方法，持续更新。",
-};
+/**
+ * 内容来自库表（后台 /admin/troubleshooting 可编辑），库不可用时回退到
+ * `content/troubleshooting/*.md`。读路径带 unstable_cache + tag（见 data.ts），
+ * 后台保存后立即失效，页面本身仍可被预渲染。
+ */
+export async function generateMetadata() {
+  const categories = await getTroubleshootingCategories();
+  const total = categories.reduce((sum, category) => sum + category.questionCount, 0);
 
-/** Read a markdown file from content/troubleshooting/ */
-function readMdFile(filename: string): string {
-  const filePath = path.join(process.cwd(), "content", "troubleshooting", filename);
-  return fs.readFileSync(filePath, "utf-8");
+  return {
+    title: "问题解答 — 常见问题排查指南",
+    description: `安装失败、闪退、贴图错误、资源不生效？查看 ${total} 个常见问题及解决方法，持续更新。`,
+  };
 }
 
-type CategoryContent = {
-  key: string;
-  label: string;
-  content: string;
-  questionCount: number;
-};
-
-export default function TroubleshootingPage() {
-  const categories: CategoryContent[] = troubleshootingConfig.categories.map((cat) => ({
-    key: cat.key,
-    label: cat.label,
-    content: readMdFile(cat.mdFile),
-    questionCount: cat.questionCount,
-  }));
+export default async function TroubleshootingPage() {
+  const categories = await getTroubleshootingCategories();
 
   return (
     <div className="py-6 lg:py-8">

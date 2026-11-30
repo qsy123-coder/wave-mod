@@ -313,6 +313,51 @@ export function buildTutorialObjectKey({
   return `tutorial/${safeChapter}/${modId}/${base || "step-image"}${ext}`;
 }
 
+/**
+ * 构建问题解答图片的 COS 对象路径。
+ * 格式：troubleshooting/{entry-key}/{uploadId}/{filename}
+ *
+ * entry-key 用题号或 `shared` 这类短标识，uploadId 是本次上传的随机串 ——
+ * 对象键不含内容哈希，同名文件也不会互相覆盖。
+ */
+export function buildTroubleshootingObjectKey({
+  entryKey,
+  modId,
+  filename,
+}: {
+  entryKey: string;
+  modId: string;
+  filename: string;
+}) {
+  const safeEntry =
+    entryKey
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 24) || "entry";
+
+  const safeUpload =
+    modId
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "upload";
+
+  const lastDot = filename.lastIndexOf(".");
+  const ext = lastDot >= 0 ? filename.slice(lastDot).toLowerCase() : "";
+  const base =
+    (lastDot >= 0 ? filename.slice(0, lastDot) : filename)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+
+  return `troubleshooting/${safeEntry}/${safeUpload}/${base || "image"}${ext}`;
+}
+
 export function formatCosFileSize(bytes: number) {
   if (bytes >= 1024 * 1024 * 1024) {
     return `${Math.round((bytes / 1024 / 1024 / 1024) * 10) / 10}GB`;
