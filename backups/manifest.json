@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-30T12:43:33.080Z",
+  "generatedAt": "2026-12-01T20:12:28.306Z",
   "source": {
     "projectRef": "db",
     "cosBucket": "wave-mod-preview-1327973389",
@@ -8,12 +8,12 @@
   },
   "db": {
     "mode": "release",
-    "file": "db/wavemod-20261130-124149.dump",
-    "sha256": "863d066b227881267c852224de9eaf9984b535bd9a762f70b5f970dcaed5857b",
-    "sizeBytes": 1238207,
-    "releaseUrl": "https://github.com/qsy123-coder/wave-mod/releases/tag/db-20261130-124149",
+    "file": "db/wavemod-20261201-201146.dump",
+    "sha256": "63b1b8c0363ad0a2bc2e7bbc4730c33b66fdc4478be5d448bca83db80d954bdd",
+    "sizeBytes": 1252001,
+    "releaseUrl": "https://github.com/qsy123-coder/wave-mod/releases/tag/db-20261201-201146",
     "tableCounts": {
-      "mods": 5941,
+      "mods": 5947,
       "profiles": 136,
       "favorites": 34,
       "likes": 10,
@@ -28,15 +28,15 @@
   },
   "snapshot": {
     "file": "data/mods-snapshot.json.gz",
-    "publishedRows": 5833,
+    "publishedRows": 5839,
     "refreshedThisRun": true,
     "cosKey": "snapshots/mods-snapshot.json.gz",
     "cosUrl": "https://wave-mod-preview-1327973389.cos.ap-guangzhou.myqcloud.com/snapshots/mods-snapshot.json.gz"
   },
   "images": {
-    "remoteCount": 8668,
-    "totalBytes": 621206696,
-    "downloadedThisRun": 79,
+    "remoteCount": 8701,
+    "totalBytes": 622644028,
+    "downloadedThisRun": 33,
     "failedThisRun": 7,
     "failures": [
       {
@@ -44,11 +44,11 @@
         "error": "The specified key is unavailable due to content illegal."
       },
       {
-        "key": "mods/mod/20005b1a-4b9c-474b-bc90-e9dcaa0db480/preview-8.webp",
+        "key": "mods/mod/20005b1a-4b9c-474b-bc90-e9dcaa0db480/preview-7.webp",
         "error": "The specified key is unavailable due to content illegal."
       },
       {
-        "key": "mods/mod/20005b1a-4b9c-474b-bc90-e9dcaa0db480/preview-7.webp",
+        "key": "mods/mod/20005b1a-4b9c-474b-bc90-e9dcaa0db480/preview-8.webp",
         "error": "The specified key is unavailable due to content illegal."
       },
       {
@@ -56,11 +56,11 @@
         "error": "The specified key is unavailable due to content illegal."
       },
       {
-        "key": "mods/mod/ddcec9a9-fba6-454f-90af-945ccaaa8e7c/preview-7.webp",
+        "key": "mods/mod/ddcec9a9-fba6-454f-90af-945ccaaa8e7c/preview-8.webp",
         "error": "The specified key is unavailable due to content illegal."
       },
       {
-        "key": "mods/mod/ddcec9a9-fba6-454f-90af-945ccaaa8e7c/preview-8.webp",
+        "key": "mods/mod/ddcec9a9-fba6-454f-90af-945ccaaa8e7c/preview-7.webp",
         "error": "The specified key is unavailable due to content illegal."
       },
       {
@@ -9407,6 +9407,18 @@
         "etag": "\"9a9097de344b17e9769c5343d6cd3f2e\""
       },
       {
+        "key": "mods/mod/13c0a2a6-1527-4ac3-9cc2-8a4899631a69/preview-2.webp",
+        "file": "images/mods/mod/13c0a2a6-1527-4ac3-9cc2-8a4899631a69/preview-2.webp",
+        "size": 75290,
+        "etag": "\"eb58334b4c4d909277e68c5ca5c2e7ad\""
+      },
+      {
+        "key": "mods/mod/13c0a2a6-1527-4ac3-9cc2-8a4899631a69/preview.webp",
+        "file": "images/mods/mod/13c0a2a6-1527-4ac3-9cc2-8a4899631a69/preview.webp",
+        "size": 63182,
+        "etag": "\"3dd3089a086eafb9d80faf22fbb63cd5\""
+      },
+      {
         "key": "mods/mod/13e6b8fa-73ad-4361-9d53-ec129223e4cf/preview.webp",
         "file": "images/mods/mod/13e6b8fa-73ad-4361-9d53-ec129223e4cf/preview.webp",
         "size": 35442,
@@ -11375,6 +11387,18 @@
         "etag": "\"2e526ad5c7416c50a3d86c0ded3b66fe\""
       },
       {
+        "key": "mods/mod/4e19582c-6f12-47d1-a712-57b2b09a9256/preview-2.webp",
+        "file": "images/mods/mod/4e19582c-6f12-47d1-a712-57b2b09a9256/preview-2.webp",
+        "size": 47246,
+        "etag": "\"6d7ff8731282fbd18be174e8c7a858fc\""
+      },
+      {
+        "key": "mods/mod/4e19582c-6f12-47d1-a712-57b2b09a9256/preview.webp",
+        "file": "images/mods/mod/4e19582c-6f12-47d1-a712-57b2b09a9256/preview.webp",
+        "size": 49308,
+        "etag": "\"383f29bb4528faf5734bfc887a2b11ff\""
+      },
+      {
         "key": "mods/mod/4e78931a-bad7-4e8a-8193-843694d89f4e/preview.webp",
         "file": "images/mods/mod/4e78931a-bad7-4e8a-8193-843694d89f4e/preview.webp",
         "size": 539036,
@@ -11655,6 +11679,18 @@
         "file": "images/mods/mod/5714cd87-5d3c-4e29-b78f-da7f68bbf12d/preview.webp",
         "size": 99534,
         "etag": "\"e2b2607336fed8278ead205b51d54884\""
+      },
+      {
+        "key": "mods/mod/58241975-f083-4023-b358-3ca47413d31f/preview-2.webp",
+        "file": "images/mods/mod/58241975-f083-4023-b358-3ca47413d31f/preview-2.webp",
+        "size": 30260,
+        "etag": "\"cf4200ad38e19ed017c07142f83f6b2c\""
+      },
+      {
+        "key": "mods/mod/58241975-f083-4023-b358-3ca47413d31f/preview.webp",
+        "file": "images/mods/mod/58241975-f083-4023-b358-3ca47413d31f/preview.webp",
+        "size": 43194,
+        "etag": "\"d52f17068939f300d9d6dfce429e084c\""
       },
       {
         "key": "mods/mod/586bae74-0f68-4c1c-8050-de32ca3b7c0e/preview.webp",
@@ -12467,6 +12503,36 @@
         "etag": "\"a1673af969f81a860387d2e2483363f4\""
       },
       {
+        "key": "mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-2.webp",
+        "file": "images/mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-2.webp",
+        "size": 65062,
+        "etag": "\"ecbb6fb4f550b8754b06a17af734df1f\""
+      },
+      {
+        "key": "mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-3.webp",
+        "file": "images/mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-3.webp",
+        "size": 43688,
+        "etag": "\"4a9c025b299c05da11bf8737c0c4eab1\""
+      },
+      {
+        "key": "mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-4.webp",
+        "file": "images/mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-4.webp",
+        "size": 54484,
+        "etag": "\"cb6820055ef81bedfd8d5387b94a0cf0\""
+      },
+      {
+        "key": "mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-5.webp",
+        "file": "images/mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview-5.webp",
+        "size": 39536,
+        "etag": "\"8dc7167b00db57b8b6d8c256eb927769\""
+      },
+      {
+        "key": "mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview.webp",
+        "file": "images/mods/mod/66f83023-0e67-43a4-84d9-055798899a50/preview.webp",
+        "size": 48404,
+        "etag": "\"fee1588d45fe056bf519c4bee2169dcc\""
+      },
+      {
         "key": "mods/mod/67283c0f-d5bb-4764-ad8b-d9f0343c0643/preview.webp",
         "file": "images/mods/mod/67283c0f-d5bb-4764-ad8b-d9f0343c0643/preview.webp",
         "size": 50332,
@@ -12915,6 +12981,126 @@
         "file": "images/mods/mod/713df326-3f79-4874-a462-6866f6e2bcf7/preview-mosaic.webp",
         "size": 20600,
         "etag": "\"372ab959055814bed48c2744bce8c654\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-10.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-10.webp",
+        "size": 23372,
+        "etag": "\"dc74021c6a9e3a74c6c361f58ec7331e\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-11.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-11.webp",
+        "size": 24702,
+        "etag": "\"f7f23a7a1aace794757da1172adcde19\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-12.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-12.webp",
+        "size": 21858,
+        "etag": "\"50d78dfa81aba7bbf3a02f1390160f6b\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-13.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-13.webp",
+        "size": 24434,
+        "etag": "\"da02adb8eebc45af56e38366a4b9e05d\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-14.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-14.webp",
+        "size": 20912,
+        "etag": "\"7bc075d9065b1a454ee4dd4862537d34\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-15.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-15.webp",
+        "size": 20706,
+        "etag": "\"7283a6adf33fb6ad7bd29892735cff0f\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-16.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-16.webp",
+        "size": 35782,
+        "etag": "\"5b864861b35fb63b19777de8d4d1b07a\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-17.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-17.webp",
+        "size": 56376,
+        "etag": "\"9e8f05f794fe3ce6b15f40369cc248bf\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-18.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-18.webp",
+        "size": 55062,
+        "etag": "\"5fc767005c8553aa63c72ecfc8652691\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-19.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-19.webp",
+        "size": 57714,
+        "etag": "\"de9da5e83fff4b987117fc2ef23c2de9\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-2.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-2.webp",
+        "size": 78490,
+        "etag": "\"503a2f01eb29e6557b1ce422290d7cea\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-20.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-20.webp",
+        "size": 43236,
+        "etag": "\"1a555f00f97f1ab589df964a9461f203\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-3.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-3.webp",
+        "size": 20188,
+        "etag": "\"e60a733b46393f226e7e1bd28e80e362\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-4.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-4.webp",
+        "size": 21116,
+        "etag": "\"dc408e3cfc1808e84db86e0a0f2a7127\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-5.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-5.webp",
+        "size": 22982,
+        "etag": "\"ea74050cf504489316f9588c6a5072f2\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-6.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-6.webp",
+        "size": 20826,
+        "etag": "\"8cc37f3a5b7a1c0cfaccabc0ba2dbf49\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-7.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-7.webp",
+        "size": 22528,
+        "etag": "\"08336e9d37fc1eac7de6d2e61b00499e\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-8.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-8.webp",
+        "size": 78406,
+        "etag": "\"c71ffda4d15ce4adfe99236e81d65fab\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-9.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview-9.webp",
+        "size": 23820,
+        "etag": "\"6048bee4b0d175fd5eccf141c102c7cc\""
+      },
+      {
+        "key": "mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview.webp",
+        "file": "images/mods/mod/715b268c-30b6-4fc7-a8d7-6c932166022d/preview.webp",
+        "size": 60236,
+        "etag": "\"fb59e04374bfad522d61ab85be279f9c\""
       },
       {
         "key": "mods/mod/716bcc1f-9343-42ae-9ba6-22d7911926a2/preview-2.webp",
@@ -19113,6 +19299,18 @@
         "file": "images/mods/ui/6eeb3c4e-615f-44ba-a949-3cd4d437d2d9/preview.webp",
         "size": 20176,
         "etag": "\"0835a0076e7abd22b3407be609aca0ce\""
+      },
+      {
+        "key": "mods/ui/6f30b050-6489-4523-8bb5-c31145e8fde6/preview-2.webp",
+        "file": "images/mods/ui/6f30b050-6489-4523-8bb5-c31145e8fde6/preview-2.webp",
+        "size": 52064,
+        "etag": "\"044534b5dba4693c89038ea0cf353a18\""
+      },
+      {
+        "key": "mods/ui/6f30b050-6489-4523-8bb5-c31145e8fde6/preview.webp",
+        "file": "images/mods/ui/6f30b050-6489-4523-8bb5-c31145e8fde6/preview.webp",
+        "size": 92868,
+        "etag": "\"5937e438f77143382955d52128f83cb3\""
       },
       {
         "key": "mods/ui/702704c9-ba60-4ffa-9573-abb41a830783/preview.webp",
