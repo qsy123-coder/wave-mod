@@ -13,6 +13,16 @@ import { BATCH_DRIVE_PLATFORMS } from "@/lib/admin/batch-upload-types";
  */
 export const MAX_VARIANT_LABEL_LENGTH = 200;
 
+/**
+ * 单行网盘链接上限。
+ *
+ * 同帖多版本合并时，每个变体都占 `variant|platform` 一个槽位（见
+ * batch-upload-actions.ts 的 mergeDriveLinks），6 个变体 × 夸克/迅雷就是 12 条。
+ * 原来的 `.max(10)` 让整批提交在服务端被拒，报 "Too big: expected array to
+ * have <=10 items" —— 和变体标签 40 字符同款，纯误伤，没有业务含义。
+ */
+export const MAX_DRIVE_LINKS_PER_ROW = 50;
+
 const variantLabelSchema = z
   .string()
   .trim()
@@ -33,7 +43,13 @@ const rowSchema = z.object({
   gameVersion: z.string().trim().max(100).default("未标注"),
   description: z.string().trim().min(1, "简介不能为空").max(2000, "简介过长"),
   nsfw: z.boolean().default(false),
-  driveLinks: z.array(driveLinkSchema).min(1, "至少需要一个网盘链接").max(10),
+  driveLinks: z
+    .array(driveLinkSchema)
+    .min(1, "至少需要一个网盘链接")
+    .max(
+      MAX_DRIVE_LINKS_PER_ROW,
+      `单行最多 ${MAX_DRIVE_LINKS_PER_ROW} 个网盘链接（多版本帖子每个变体各占一条）`,
+    ),
   images: z.array(z.url("图片地址格式不正确")).max(20).default([]),
   // 同帖多版本：标签 → 该变体画廊。普通行不填。
   // 键必须和 driveLinks[].variant 用同一个上限，否则卡片能建、图却写不进去

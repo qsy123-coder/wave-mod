@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_VARIANT_LABEL_LENGTH, batchUploadSchema } from "./batch-upload-schema";
+import {
+  MAX_DRIVE_LINKS_PER_ROW,
+  MAX_VARIANT_LABEL_LENGTH,
+  batchUploadSchema,
+} from "./batch-upload-schema";
 
 const baseRow = {
   title: "女漂-星界调制器 1 by Alunoop",
@@ -83,6 +87,41 @@ describe("batchUploadSchema", () => {
           ],
         },
       ],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  // 回归：2026-12-02 后台上传整批失败，报 "Too big: expected array to have <=10 items"。
+  // 多版本合并行每个变体各占一条 variant|platform 链接，6 个变体 × 2 网盘 = 12 条。
+  it("多版本合并行的 12 条网盘链接能通过", () => {
+    const driveLinks = Array.from({ length: 6 }, (_, index) => [
+      {
+        platform: "夸克网盘" as const,
+        url: `https://pan.quark.cn/s/variant-${index}`,
+        variant: `Variant ${index}`,
+      },
+      {
+        platform: "迅雷网盘" as const,
+        url: `https://pan.xunlei.com/s/variant-${index}`,
+        variant: `Variant ${index}`,
+      },
+    ]).flat();
+
+    const parsed = batchUploadSchema.parse({
+      date: "2026-12-02",
+      rows: [{ ...baseRow, driveLinks }],
+    });
+    expect(parsed.rows[0].driveLinks).toHaveLength(12);
+  });
+
+  it("超过网盘链接上限仍然被拒绝", () => {
+    const driveLinks = Array.from({ length: MAX_DRIVE_LINKS_PER_ROW + 1 }, (_, index) => ({
+      platform: "夸克网盘" as const,
+      url: `https://pan.quark.cn/s/overflow-${index}`,
+    }));
+    const result = batchUploadSchema.safeParse({
+      date: "2026-12-02",
+      rows: [{ ...baseRow, driveLinks }],
     });
     expect(result.success).toBe(false);
   });
