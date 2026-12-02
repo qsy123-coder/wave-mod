@@ -87,6 +87,11 @@ class DownloadSettings:
     # 老 Mod 发现新文件时的落盘子目录（相对当天的来源文件夹）。
     # 留空 = 和新增 Mod 混在同一层（旧行为，会把更新当成新 Mod 重复下载）。
     update_subdir: str = "更新"
+    # 更新条目里的预览图是否在 `更新/` 里重新落一份（2026-12-02 起默认是）。
+    # 旧行为是按 URL 复用上次下载的文件 → 更新目录只剩附件、没有图；而原日期
+    # 文件夹常被用户清理掉，改名/重打包/上传时就找不到预览图了。
+    # 图片只有几十 KB × 十几张，重下的代价远小于缺图；附件（几十 MB）仍复用。
+    update_images: bool = True
     min_free_gb: float = 3.0
     request_timeout: int = 120
     retry: int = 3
@@ -121,6 +126,7 @@ def load_settings(cfg) -> DownloadSettings:
         images=sec.getboolean("images", True),
         files=sec.getboolean("files", True),
         update_subdir=sec.get("update_subdir", "更新").strip(),
+        update_images=sec.getboolean("update_images", True),
         min_free_gb=sec.getfloat("min_free_gb", 3.0),
         request_timeout=sec.getint("request_timeout", 120),
         retry=max(1, sec.getint("retry", 3)),
@@ -754,8 +760,14 @@ def _reuse_previous(
     entry: dict[str, Any],
     images: list[dict[str, Any]],
     files: list[dict[str, Any]],
+    *,
+    reuse_images: bool = True,
 ) -> int:
     """老 Mod 更新：URL 没变的项直接沿用旧文件名并标 done，不再下载。
+
+    `reuse_images=False` 时只复用附件，图片一律重新规划/下载到 `更新/`：
+    原日期文件夹常被清理，复用的图片名指向一个已经不存在的文件，更新目录里
+    就只剩附件。附件体积大、内容不变，仍然复用。
 
     返回复用的项数。复用的项在磁盘上仍是旧版本那份，因此只写状态、不建文件。
     """
@@ -766,7 +778,10 @@ def _reuse_previous(
         str(x.get("url")): x for x in (entry.get("prev_files") or []) if x.get("url")
     }
     reused = 0
-    for items, prev in ((images, prev_images), (files, prev_files)):
+    pairs = ((files, prev_files),)
+    if reuse_images:
+        pairs = ((images, prev_images), (files, prev_files))
+    for items, prev in pairs:
         for x in items:
             old = prev.get(str(x.get("url") or ""))
             if not old:
@@ -828,8 +843,14 @@ def _plan_item(
     img_dir = day_dir
     file_dir = day_dir
 
-    # 更新条目：URL 没变的图片/附件沿用旧文件名，只下载真正新增的项。
-    reused = _reuse_previous(entry, images, files)
+    # 更新条目：URL 没变的附件沿用旧文件名，只下载真正新增的项。
+    # 图片默认不复用（见 DownloadSettings.update_images）：更新目录必须自带预览图。
+    # 只有真的落了「更新」子目录时才这么做；退回旧布局（update_subdir 为空）时
+    # 保持原样，免得把重复的图摊回新增 Mod 那一层。
+    reuse_images = not (
+        settings.update_images and entry.get("is_update") and settings.update_subdir
+    )
+    reused = _reuse_previous(entry, images, files, reuse_images=reuse_images)
 
     def _name_pending(
         items: list[dict[str, Any]],

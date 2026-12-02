@@ -122,12 +122,38 @@ class PlanItemTest(unittest.TestCase):
         self.entry = json.loads(
             self.state_path.read_text(encoding="utf-8")
         )["items"]["642123"]
-        self.settings = d.DownloadSettings()
+        # 旧行为：图片也按 URL 复用（update_images=False）
+        self.settings = d.DownloadSettings(update_images=False)
 
     def tearDown(self):
         import shutil
 
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_default_redownloads_images_into_update_dir(self):
+        """默认（update_images=True）：更新条目自己再落一份预览图。
+
+        原日期文件夹常被清理，复用旧文件名会指向不存在的文件，更新目录只剩附件。
+        """
+        detail = _detail(
+            ["a.jpg", "b.jpg"],
+            [("https://gb/dl/1", "old.zip")],
+        )
+        settings = d.DownloadSettings()          # 默认 update_images=True
+        d._plan_item(_FakeClient(detail), self.entry, self.tmp, set(), set(), settings)
+
+        imgs = self.entry["images"]
+        self.assertEqual([x["status"] for x in imgs], ["pending", "pending"])
+        self.assertFalse(any(x.get("reused") for x in imgs))
+        self.assertEqual(
+            [x["file"] for x in imgs],
+            ["Quiet HUD (UI toggles)_1.jpg", "Quiet HUD (UI toggles)_2.jpg"],
+        )
+        # 附件仍然复用，不重下
+        files = {x["url"]: x for x in self.entry["files"]}
+        self.assertEqual(files["https://gb/dl/1"]["status"], "done")
+        self.assertEqual(self.entry["reused"], 1)
+        self.assertEqual(self.entry["status"], "pending")
 
     def test_only_new_items_pending(self):
         detail = _detail(
@@ -203,6 +229,7 @@ class QueueTest(unittest.TestCase):
                 dest_dir=str(self.dest),
                 folder_prefix="W-",
                 update_subdir="更新",
+                update_images=False,       # 本用例验证旧行为：只下新增项
                 min_free_gb=0,
                 delay_seconds=0,
                 proxy=None,
@@ -230,6 +257,63 @@ class QueueTest(unittest.TestCase):
         entry = json.loads(self.state_path.read_text(encoding="utf-8"))["items"]["642123"]
         self.assertEqual(entry["status"], "done")
         self.assertEqual(entry["reused"], 3)   # 2 图 + 1 个旧附件
+
+    def test_default_materializes_all_images_in_update_subdir(self):
+        """默认配置下，更新目录必须同时有全部预览图和新增附件。"""
+        calls = {"img": [], "file": []}
+        orig = (d._download_image_worker, d._download_file, d._ensure_fast_proxy, d._free_gb)
+        orig_sleep = d.time.sleep
+
+        def fake_img(url, dest_path, *a, **k):  # noqa: ARG001
+            calls["img"].append(str(dest_path))
+            Path(dest_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(dest_path).write_bytes(b"x")
+            return True
+
+        def fake_file(sess, url, dest_path, **k):  # noqa: ARG001
+            calls["file"].append(str(dest_path))
+            Path(dest_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(dest_path).write_bytes(b"y")
+            return True
+
+        d._download_image_worker = fake_img
+        d._download_file = fake_file
+        d._ensure_fast_proxy = lambda state, settings: None
+        d._free_gb = lambda p: 999.0
+        d.time.sleep = lambda s: None
+        try:
+            settings = d.DownloadSettings(
+                dest_dir=str(self.dest),
+                folder_prefix="W-",
+                update_subdir="更新",
+                min_free_gb=0,
+                delay_seconds=0,
+                proxy=None,
+                image_workers=1,
+            )
+            detail = _detail(
+                ["a.jpg", "b.jpg", "c.jpg"],
+                [("https://gb/dl/1", "old.zip"), ("https://gb/dl/3", "new.zip")],
+            )
+            stats = d._process_queue_inner(
+                _FakeClient(detail), settings, self.state_path, self.out,
+                _FakeNotifier(), max_items=5,
+            )
+        finally:
+            (d._download_image_worker, d._download_file,
+             d._ensure_fast_proxy, d._free_gb) = orig
+            d.time.sleep = orig_sleep
+
+        self.assertEqual(len(calls["img"]), 3)
+        self.assertEqual(len(calls["file"]), 1)
+        for path in calls["img"]:
+            self.assertIn("GameBanana\\更新", path)
+        self.assertTrue(all(p.endswith(".jpg") for p in calls["img"]))
+        self.assertEqual(stats["done"], 1)
+
+        entry = json.loads(self.state_path.read_text(encoding="utf-8"))["items"]["642123"]
+        self.assertTrue(all(x["status"] == "done" for x in entry["images"]))
+        self.assertEqual(entry["reused"], 1)   # 只有旧附件复用
 
 
 if __name__ == "__main__":
