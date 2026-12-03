@@ -64,6 +64,8 @@ python web_status.py --no-browser
 |---|---|---|
 | `GameBananaModWatch` | 15 分钟 | `local\run_gb.bat` |
 | `GameBananaModDownload` | 30 分钟 | `local\run_gb_download.bat` |
+| `LoversLabModWatch` | 20 分钟 | `local\run_ll.bat` |
+| `LoversLabModDownload` | 30 分钟 | `local\run_ll_download.bat` |
 | `ArcaModDownload` | 30 分钟 | `local\run_arca_download.bat` |
 | `KekehxlModSync` | 10 分钟 | `local\run_sync.bat`（`local\sync.ps1`） |
 
@@ -76,6 +78,8 @@ python web_status.py --no-browser
 cd F:\Projects\wave-mod\tools\wuwa_mod_crawl
 powershell -NoProfile -ExecutionPolicy Bypass -File local\install_gb_watch_task.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File local\install_gb_download_task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File local\install_ll_watch_task.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File local\install_ll_download_task.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File local\install_arca_download_task.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File local\install_sync_task.ps1
 ```
@@ -92,10 +96,12 @@ Get-ScheduledTask -TaskName GameBananaModWatch |
 本仓库是**公开仓库**。以下文件都在 `tools/wuwa_mod_crawl/.gitignore` 里被忽略，
 只能留在本机：
 
-- `config.ini` / `config.arca.ini` / `config.gb.ini` / `config.afdian.ini` /
-  `config.nexus.ini` / `config.patreon.ini` — 含 PushPlus token、Server酱 key、
-  站点密码、账号信息
+- `config.ini` / `config.arca.ini` / `config.gb.ini` / `config.ll.ini` /
+  `config.afdian.ini` / `config.nexus.ini` / `config.patreon.ini` — 含 PushPlus
+  token、Server酱 key、站点密码、账号信息
 - `patreon_session.txt` — Patreon `session_id` 登录态
+- `.ll-profile/` — LoversLab 无头 Chrome 的持久化配置（Cloudflare clearance +
+  登录 cookie）
 - `local/sync.ps1`、`local/install_sync_task.ps1` — 含服务器地址/SSH 密钥名
 - `local/baidu_cookies.txt`（以及 `cookies.txt`、`cookies.json`）— 百度/站点 cookie
 - `state.*.json` — 下载队列运行状态

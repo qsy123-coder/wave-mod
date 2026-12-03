@@ -25,7 +25,7 @@ export const UPDATE_DIR = "更新";
 
 /** 日期目录顶层也算一个来源：整理好/搬上去的包仍要能改名（见 listDateRoot） */
 export const ROOT_SOURCE = "根目录";
-const ROOT_SKIP = new Set(["arca.live", "GameBanana", "预览图"]);
+const ROOT_SKIP = new Set(["arca.live", "GameBanana", "LoversLab", "预览图"]);
 
 function readJson(path) {
   try {
@@ -164,6 +164,50 @@ export function gbMetaMap(crawlDir, summaryDir) {
     for (const key of [item.file_base, item.image_base]) {
       if (key && !map.has(key)) map.set(key, meta);
     }
+  }
+  return map;
+}
+
+/** LoversLab 下载队列 + 汇总 CSV：本地文件基名 → 标题/作者/分类 */
+export function llMetaMap(crawlDir, summaryDir) {
+  const byId = new Map();
+  const summaryLl = summaryDir ? join(summaryDir, "LoversLab") : "";
+  if (summaryLl && existsSync(summaryLl)) {
+    for (const f of readdirSync(summaryLl)) {
+      if (!f.toLowerCase().endsWith(".csv") || !f.startsWith("W-")) continue;
+      const rows = parseCsv(readFileSync(join(summaryLl, f), "utf8"));
+      const header = rows.shift() ?? [];
+      const idx = (name) => header.indexOf(name);
+      for (const r of rows) {
+        const fileId = r[idx("file_id")];
+        if (!fileId) continue;
+        byId.set(fileId, {
+          author: r[idx("作者")] ?? "",
+          category: r[idx("分类")] ?? "",
+          version: r[idx("版本")] ?? "",
+          pageUrl: r[idx("页面链接")] ?? "",
+        });
+      }
+    }
+  }
+
+  const map = new Map();
+  const state = readJson(join(crawlDir, "state.ll_downloads.json"));
+  for (const [fileId, item] of Object.entries(state?.items ?? {})) {
+    const extra = byId.get(String(fileId)) ?? byId.get(String(item.file_id)) ?? {};
+    const meta = {
+      title: item.title ?? "",
+      author: extra.author ?? "",
+      category: extra.category ?? "",
+      subcategory: "",
+      version: extra.version ?? item.version ?? "",
+      day: (item.added_at ?? "").slice(0, 10),
+      url: item.page_url ?? extra.pageUrl ?? "",
+      status: item.status ?? "",
+    };
+    // 与 GB 同款兜底：下载后解压/重打包会让原名对不上，用下载器记的基名
+    if (item.saved_name) map.set(item.saved_name, meta);
+    if (item.file_base) map.set(item.file_base, meta);
   }
   return map;
 }
@@ -359,11 +403,13 @@ export function buildRows(entries, metaMap = new Map()) {
 export function scanDateDir(dateDir, { crawlDir, summaryDir } = {}) {
   const arca = crawlDir ? arcaMetaMap(crawlDir) : new Map();
   const gb = crawlDir ? gbMetaMap(crawlDir, summaryDir ?? "") : new Map();
+  const ll = crawlDir ? llMetaMap(crawlDir, summaryDir ?? "") : new Map();
 
   const sources = [];
   for (const [sourceName, metaMap] of [
     ["arca.live", arca],
     ["GameBanana", gb],
+    ["LoversLab", ll],
   ]) {
     const dir = join(dateDir, sourceName);
     if (!existsSync(dir)) continue;
@@ -376,7 +422,7 @@ export function scanDateDir(dateDir, { crawlDir, summaryDir } = {}) {
   // 来源子目录都排除；能识别成 mod 的才列出来。
   const rootItems = buildRows(
     listEntries(dateDir, ROOT_SKIP),
-    new Map([...arca, ...gb])
+    new Map([...arca, ...gb, ...ll])
   ).map((r) => ({ ...r, source: ROOT_SOURCE }));
   if (rootItems.length) sources.push({ name: ROOT_SOURCE, path: dateDir, items: rootItems });
 

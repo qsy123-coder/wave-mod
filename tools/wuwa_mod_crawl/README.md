@@ -15,6 +15,7 @@
 | **GameBanana** | **本机 Windows** | apiv13 接口，纯 HTTP **直连**（服务器 IP 被封） |
 | **Patreon** | 首尔服务器 | `api.patreon.com` JSON:API + `session_id` 登录态，纯 HTTP（**发现源**，无下载链） |
 | **爱发电** afdian.com | 首尔服务器 | 站点自己的 `/api/*` 接口，纯 HTTP **匿名可用**（**发现源**，无下载链） |
+| **LoversLab** loverslab.com | **本机 Windows** | 无公开 API；无头 Chrome 过 Cloudflare，按「wuthering waves」标签 + 标题搜索 + Other 分类兜底；**只收鸣潮** |
 
 > **新增来源时，`source_name` 不能含空格。** 本机 `sync.ps1` 把目标路径以变量
 > 形式传给 `scp.exe`，含空格的路径会被 PowerShell 的引号规则搞坏，且失败形式是
@@ -631,6 +632,114 @@ python3 patreon_refresh_previews.py --creator Puddingow          # 只处理某�
 
 > 想加作者：`GET /api/creator/list?q=<名字>` 拿到 `url_slug`，往 `[creators]` 加一行。
 > ⚠️ slug **大小写敏感**（同时用作目录名和 state 文件名），别手抄错。
+
+### 6. LoversLab（`_Mod每日汇总/LoversLab/`）
+
+**跑本机 Windows，无头 Chrome，只收鸣潮。** 站点是 Invision Community 4.7，
+没有公开 API，前面套着 Cloudflare：`curl` / `requests` 一律停在
+`Just a moment...`（403）。实测**无头 Chrome（Playwright + 系统 Chrome）能过**，
+前提是代理节点可用（节点挂掉时同样只会停在挑战页）。
+
+#### 只收鸣潮的三条线
+
+| 线 | URL | 说明 |
+|---|---|---|
+| 标签流 | `/search/?tags=wuthering waves&sortby=newest` | 最准；作者打 `wuthering waves` 标签就会被收 |
+| 标题搜索 | `/search/?q=<词>&quick=1&search_in=titles&sortby=newest` | 关键词：`wuthering` / `wuwa` / `鸣潮`，覆盖没打标签的帖子 |
+| 分类兜底 | `/files/category/14-other/?sortby=file_submitted` | 扫 **Other / 14**，标题或简介里出现鸣潮关键词才收 |
+
+最终入库前还会再开一次文件页，用**标签 + 标题 + 简介**复核（`_is_wuthering`），
+不是鸣潮的直接跳过并记入 `seen_ids`，下一轮不再重复解析。
+
+> ⚠️ **LoversLab 目前没有鸣潮专属分类**：示例文件在 `Downloads → Other`（分类 14）。
+> 如果作者把鸣潮 mod 放到别的分类，往 `[site] category_urls` 里加一行即可（逗号分隔）。
+
+#### ⚠️ IPS 搜索有 25 秒冷却
+
+连续搜索会返回：
+
+```
+Sorry, there is a problem
+Please wait 25 seconds before attempting another search
+```
+
+冷却期内页面里**一条结果都没有**，如果按普通空结果处理就会误判「今天没更新」。
+所以标签流和每个关键词搜索之间强制间隔 `[poll] search_gap_seconds`（默认 30 秒，
+实测 25 秒够、留 5 秒余量）。一轮 1 次标签 + 3 次关键词 ≈ 多花 90 秒，
+仍在 15 分钟任务上限内。
+
+> 分类列表走 `/files/category/...`，**不消耗搜索额度**，所以放在最后、不受冷却影响。
+
+#### 登录：附件下载必需
+
+游客打开 `?do=download` 会得到 `Sorry, you do not have permission for that!`。
+`[auth]` 填邮箱 + 密码即可自动登录：
+
+```ini
+[auth]
+email = you@example.com
+password = ******
+profile_dir = .ll-profile
+headless = true
+browser_channel = chrome
+```
+
+- 登录态（以及 Cloudflare clearance）存在 `profile_dir`，后续轮询复用；
+  节点切换导致 clearance 失效时，无头浏览器会自己重过挑战。
+- **开了二次验证**（2FA）的账号：先用这个 profile 手动登录一次（`headless = false`
+  临时打开窗口），之后脚本直接复用，不会去碰验证码。
+- 没有账号/没填 `[auth]` 时：**采集照常**（元数据 + 预览图都能拿），
+  附件在下载队列里标记 `need_login`，不会反复重试；填上账号后的下一轮自动补下。
+- 附件下载是**浏览器原生下载**（Playwright `expect_download`），不走 requests，
+  所以 `?do=download` 的重定向、Cloudflare、登录 cookie 全部由 Chrome 处理。
+
+#### 下载落盘
+
+与 GameBanana 同构，日期取**下载执行日**：
+
+```
+A_每日更新/W-2026.12.03/LoversLab/
+├─ Kitsune Wives UI Mod Pack-Wuthering Waves[v3.6].zip   ← 附件（需登录）
+├─ Kitsune Wives UI Mod Pack-Wuthering Waves[v3.6].png   ← 主预览图
+├─ Kitsune Wives UI Mod Pack-Wuthering Waves[v3.6]-1.png ← 其余截图
+└─ 更新/                                                  ← 已上架 mod 换版本时
+```
+
+预览图来自文件页的 `data-fullurl`（站点原始尺寸），公开可下，不需要登录。
+上传脚本（`scripts/upload-daily-by-date.mjs`）已把 `LoversLab` 加进来源目录，
+预览图索引和 CSV 下探都能识别。
+
+#### 跑法
+
+```bash
+# 计划任务用的是 Anaconda 解释器（PATH 里的 python 可能是 3.10，没装 playwright）
+"F:\Anaconda\python.exe" -m unittest tests.test_loverslab_parser -v   # 纯解析单测，不联网
+"F:\Anaconda\python.exe" run_ll_once.py                               # 采集一轮（约 2 分钟）
+"F:\Anaconda\python.exe" run_ll_download.py                           # 清一次下载队列
+"F:\Anaconda\python.exe" run_ll_forever.py                            # 常驻（可选）
+```
+
+计划任务（本机，需管理员 PowerShell）：
+
+```powershell
+powershell -File local/install_ll_watch_task.ps1      # LoversLabModWatch，每 20 分钟
+powershell -File local/install_ll_download_task.ps1   # LoversLabModDownload，每 30 分钟
+```
+
+任务用 `F:\Anaconda\python.exe`（与 GameBanana 一致）。该解释器必须装
+`playwright`（`pip install playwright`）；**不需要** `playwright install`，
+因为用的是系统 Chrome（`browser_channel = chrome`）。
+
+#### 排障
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| 日志 `Cloudflare 挑战未通过` | 代理节点挂了。跑 `scripts/local-proxy.ps1 -Best` 切节点后重试 |
+| 连续几轮搜索结果全是 0 | 搜索冷却没等够，或节点被站点限流；把 `search_gap_seconds` 调到 35–40 |
+| 下载队列全是 `need_login` | `[auth]` 没填；填完下一轮自动补下 |
+| 登录报「账号启用了二次验证」 | 用 `headless = false` 手动登录一次，profile 会保留登录态 |
+| 下载到的是网页不是压缩包 | 该文件是外链（Mega 等），脚本会报错并把原帖 URL 写进日志，需手动处理 |
+| `browser_channel = chrome` 找不到浏览器 | 装 Chrome，或改成 `msedge` / 留空用 Playwright 自带 Chromium |
 
 ---
 

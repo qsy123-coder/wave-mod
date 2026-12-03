@@ -374,7 +374,7 @@ function indexFilesInto(byBase, dir) {
 const GALLERY_SUFFIX_RE = /^[-_](\d{1,3})$/;
 
 /** 日期目录里可能放 CSV 的位置：顶层优先，其次来源子目录 */
-const CSV_SOURCE_DIRS = ["", "GameBanana", "arca.live", "预览图"];
+const CSV_SOURCE_DIRS = ["", "GameBanana", "arca.live", "LoversLab", "预览图"];
 
 /**
  * 收集该日期目录要解析的 CSV，返回相对目录的路径列表。
@@ -407,11 +407,11 @@ function buildImageIndex(dir) {
   // 先扫顶层，再扫「预览图」子目录（子目录可能被顶层同名覆盖，需顶层优先）
   indexFilesInto(byBase, dir);
   indexFilesInto(byBase, join(dir, "预览图"));
-  // 爬虫把附件预览图放在来源子目录（GameBanana/arca.live），只扫顶层会一律落到占位图。
+  // 爬虫把附件预览图放在来源子目录（GameBanana/arca.live/LoversLab），只扫顶层会一律落到占位图。
   // 放在最后扫：同 base 时顶层/预览图的条目排在前面，保持「顶层优先」。
   // 再往里一层是同名的附件目录（`GameBanana/<改名后的名字>/`）：用户把改名结果和
   // 预览图一起放在这一层时，只扫来源目录顶层同样找不到（2026-11-12 女漂那批即如此）。
-  for (const source of ["GameBanana", "arca.live"]) {
+  for (const source of ["GameBanana", "arca.live", "LoversLab"]) {
     const sourceDir = join(dir, source);
     indexFilesInto(byBase, sourceDir);
     if (!existsSync(sourceDir)) continue;
@@ -426,7 +426,7 @@ function buildImageIndex(dir) {
   // 只扫一级（不递归进包内），且放在最后，保证正式目录的同名图优先。
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    if (["预览图", "GameBanana", "arca.live"].includes(entry.name)) continue;
+    if (["预览图", "GameBanana", "arca.live", "LoversLab"].includes(entry.name)) continue;
     indexFilesInto(byBase, join(dir, entry.name));
   }
   const primary = new Map();

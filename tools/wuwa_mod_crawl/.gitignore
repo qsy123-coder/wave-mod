@@ -3,6 +3,7 @@ config.ini
 config.arca.ini
 config.afdian.ini
 config.gb.ini
+config.ll.ini
 config.nexus.ini
 config.patreon.ini
 patreon_session.txt
@@ -35,6 +36,9 @@ __pycache__/
 .env
 .DS_Store
 Thumbs.db
+
+# ===== LoversLab 无头浏览器的持久化配置（含登录 cookie，绝不提交）=====
+.ll-profile/
 
 # ===== 登录 cookie / 凭据（绝不提交）=====
 baidu_cookies.txt

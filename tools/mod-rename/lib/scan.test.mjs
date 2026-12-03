@@ -107,6 +107,40 @@ describe("stripNumberSuffix", () => {
 });
 
 describe("scanDateDir", () => {
+  it("识别 LoversLab 来源并从 state.ll_downloads.json 取元数据", () => {
+    const root = mkdtempSync(join(tmpdir(), "scan-ll-"));
+    try {
+      const ll = join(root, "LoversLab");
+      mkdirSync(ll, { recursive: true });
+      writeFileSync(join(ll, "Kitsune Wives[v3.6].zip"), "x");
+      writeFileSync(
+        join(root, "state.ll_downloads.json"),
+        JSON.stringify({
+          items: {
+            48289: {
+              title: "Kitsune Wives",
+              version: "3.6",
+              page_url: "https://www.loverslab.com/files/file/48289-x/",
+              status: "done",
+              file_base: "Kitsune Wives[v3.6]",
+            },
+          },
+        })
+      );
+
+      const { sources } = scanDateDir(root, { crawlDir: root });
+      const llSource = sources.find((s) => s.name === "LoversLab");
+      expect(llSource.items.map((r) => r.name)).toEqual(["Kitsune Wives[v3.6].zip"]);
+      expect(llSource.items[0].meta).toMatchObject({
+        title: "Kitsune Wives",
+        version: "3.6",
+        url: "https://www.loverslab.com/files/file/48289-x/",
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("来源目录下的「更新」子目录不算待命名的 Mod", () => {
     const root = mkdtempSync(join(tmpdir(), "scan-"));
     try {
