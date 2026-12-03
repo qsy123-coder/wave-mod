@@ -38,7 +38,7 @@ __pycache__/
 Thumbs.db
 
 # ===== LoversLab 无头浏览器的持久化配置（含登录 cookie，绝不提交）=====
-.ll-profile/
+.ll-profile*/
 
 # ===== 登录 cookie / 凭据（绝不提交）=====
 baidu_cookies.txt

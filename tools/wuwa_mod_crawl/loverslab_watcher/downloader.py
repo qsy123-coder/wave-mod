@@ -309,7 +309,13 @@ def _process_item(
     base = build_base(item)
     target_dir = today_dir / settings.update_subdir if item.get("update") else today_dir
     target_dir.mkdir(parents=True, exist_ok=True)
-    base = _unique_base(base, fid, target_dir)
+    # 上次中断的任务已经落过一批图/附件：沿用当时记下的基名，否则会被当成
+    # 撞名重新加 `(ll48289)` 后缀，把同一份预览图再下一遍（实测浪费 15 分钟）。
+    saved_base = str(item.get("file_base") or "").strip()
+    if saved_base and _files_starting_with(target_dir, saved_base):
+        base = saved_base
+    else:
+        base = _unique_base(base, fid, target_dir)
     # 给命名工坊留一条「本地文件 → 原帖」的映射（state.ll_downloads.json）
     item["file_base"] = base
 
@@ -376,6 +382,14 @@ def run_download(
     """跑一轮下载。返回处理条数。"""
     state = load_state(state_path)
     items = state.get("items") or {}
+    # 上一轮被强杀（计划任务 /end、关机）会留下 downloading 状态；
+    # 文件锁保证此刻没有别的下载进程在跑，所以这些都是陈旧状态，重置回 pending。
+    stale = [it for it in items.values() if it.get("status") == "downloading"]
+    for it in stale:
+        it["status"] = "pending"
+    if stale:
+        log.warning("重置 %d 条上次中断的下载任务", len(stale))
+        save_state(state_path, state)
     can_login = client is not None and bool(getattr(client, "logged_in", False))
     pending = [
         (fid, it)

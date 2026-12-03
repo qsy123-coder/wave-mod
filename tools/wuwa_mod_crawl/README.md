@@ -721,6 +721,7 @@ A_每日更新/W-2026.12.03/LoversLab/
 # 计划任务用的是 Anaconda 解释器（PATH 里的 python 可能是 3.10，没装 playwright）
 "F:\Anaconda\python.exe" -m unittest tests.test_loverslab_parser -v   # 纯解析单测，不联网
 "F:\Anaconda\python.exe" run_ll_once.py                               # 采集一轮（约 2 分钟）
+"F:\Anaconda\python.exe" run_ll_backfill.py                           # 补档：把站内已有鸣潮条目重新归档
 "F:\Anaconda\python.exe" run_ll_download.py                           # 清一次下载队列
 "F:\Anaconda\python.exe" run_ll_forever.py                            # 常驻（可选）
 ```
@@ -758,7 +759,9 @@ powershell -File local/install_ll_download_task.ps1   # LoversLabModDownload，�
 | 队列状态 `manual` / 出现 `需手动下载.txt` | 该文件的确认链接是 Mega / Google Drive 等站外网盘；按文件里的链接手动转存 |
 | 下载卡在「Download your files」页 | 站点 15 秒倒计时；脚本会自动等。若网络断了，换节点后重试 |
 | `browser_channel = chrome` 找不到浏览器 | 装 Chrome，或改成 `msedge` / 留空用 Playwright 自带 Chromium |
-| 日志 `另一个 LoversLab 任务正在运行` | 文件锁生效，本轮跳过；等上一轮结束即可 |
+| 日志 `另一个 LoversLab 任务正在运行` | 文件锁生效，本轮跳过；等上一轮结束即可（采集和下载各用一把锁，互不阻塞） |
+| 汇总目录一直是空的 | 首轮只归档「当天发布」的条目，站内已有的老 mod 会被当基线跳过；跑一次 `run_ll_backfill.py` 补齐 |
+| 下载任务日志 `剩余空间不足` | `[download] min_free_gb` 阈值（默认 3GB）高于 F: 剩余空间；清理磁盘或调低阈值 |
 
 ---
 

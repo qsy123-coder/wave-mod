@@ -139,7 +139,9 @@ def _abs_path(raw: str, default: str = "") -> Path:
     return p if p.is_absolute() else BASE_DIR / p
 
 
-def build(cfg: configparser.ConfigParser) -> tuple[dict[str, Any], Store, Notifier, dict[str, Any]]:
+def build(
+    cfg: configparser.ConfigParser, *, role: str = "watch"
+) -> tuple[dict[str, Any], Store, Notifier, dict[str, Any]]:
     site = cfg["site"]
     poll = cfg["poll"] if cfg.has_section("poll") else None
     source_name = site.get("source_name", "LoversLab").strip() or "LoversLab"
@@ -168,8 +170,16 @@ def build(cfg: configparser.ConfigParser) -> tuple[dict[str, Any], Store, Notifi
     log.info("代理：%s", proxy or "直连（LoversLab 直连通常不通）")
 
     auth = cfg["auth"] if cfg.has_section("auth") else None
+    # 采集和下载用**两个独立 profile**：下载一份几十 MB 的附件可能要跑很久，
+    # 共用一个 profile 时文件锁会让每 20 分钟的采集任务整轮跳过（实测 00:39 那轮
+    # 就被下载任务挡掉了）。两个 profile 各自持有自己的登录态与 clearance。
+    if role == "download":
+        profile_key, profile_default = "profile_dir_download", ".ll-profile-download"
+    else:
+        profile_key, profile_default = "profile_dir", ".ll-profile"
     profile_dir = _abs_path(
-        auth.get("profile_dir", ".ll-profile") if auth else ".ll-profile", ".ll-profile"
+        auth.get(profile_key, profile_default) if auth else profile_default,
+        profile_default,
     )
     client_kwargs = {
         "profile_dir": profile_dir,
@@ -444,6 +454,7 @@ def poll_once(
     meta: dict[str, Any],
     *,
     notify: bool = True,
+    force_new: bool = False,
 ) -> list[dict[str, str]]:
     is_first = not store.state.get("initialized", False)
     seen = store.seen_ids
@@ -458,7 +469,7 @@ def poll_once(
     update_items: list[dict[str, Any]] = []
     update_ids: set[str] = set()
     for fid, item in candidates.items():
-        if fid not in seen:
+        if force_new or fid not in seen:
             new_items.append(item)
             continue
         new_v = str(item.get("版本") or "").strip()
@@ -620,13 +631,13 @@ def run_once() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
-    lock = _acquire_run_lock()
+    lock = _acquire_run_lock("state.ll.watch.lock")
     if lock is None:
-        log.warning("另一个 LoversLab 任务正在运行（profile 被占用），跳过本轮")
+        log.warning("另一个 LoversLab 采集任务正在运行，跳过本轮")
         return 0
     client: LoversLabClient | None = None
     try:
-        client_kwargs, store, notifier, meta = build(load_config())
+        client_kwargs, store, notifier, meta = build(load_config(), role="watch")
         _select_cached_node(store)
         client = _open_client(client_kwargs)
         poll_once(client, store, notifier, meta)
@@ -634,10 +645,42 @@ def run_once() -> int:
     except Exception as exc:  # noqa: BLE001
         log.exception("未预期错误：%s", exc)
         try:
-            _, _, notifier, _ = build(load_config())
+            _, _, notifier, _ = build(load_config(), role="watch")
             notifier.send_alert("LoversLab 采集失败", f"{type(exc).__name__}: {exc}")
         except Exception:  # noqa: BLE001
             pass
+        return 1
+    finally:
+        if client is not None:
+            client.close()
+        lock.close()
+
+
+def run_backfill() -> int:
+    """把当前站点上所有鸣潮条目**重新**归档/入队一次（含已见的历史条目）。
+
+    用于新来源第一次上线：默认首轮只归档「当天发布」的条目，站内已有的老 mod
+    会被当成基线跳过，汇总目录看起来就是空的。`run_ll_backfill.py` 调用这里。
+    """
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    )
+    lock = _acquire_run_lock("state.ll.watch.lock")
+    if lock is None:
+        log.warning("另一个 LoversLab 采集任务正在运行，跳过本轮")
+        return 0
+    client: LoversLabClient | None = None
+    try:
+        client_kwargs, store, notifier, meta = build(load_config(), role="watch")
+        _select_cached_node(store)
+        client = _open_client(client_kwargs)
+        rows = poll_once(
+            client, store, notifier, meta, notify=False, force_new=True
+        )
+        log.info("补档完成：归档 %d 条（已加入下载队列）", len(rows))
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        log.exception("补档失败：%s", exc)
         return 1
     finally:
         if client is not None:
@@ -649,13 +692,13 @@ def run_download_once() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
-    lock = _acquire_run_lock()
+    lock = _acquire_run_lock("state.ll.download.lock")
     if lock is None:
-        log.warning("另一个 LoversLab 任务正在运行（profile 被占用），跳过本轮")
+        log.warning("另一个 LoversLab 下载任务正在运行，跳过本轮")
         return 0
     client: LoversLabClient | None = None
     try:
-        client_kwargs, store, _, meta = build(load_config())
+        client_kwargs, store, _, meta = build(load_config(), role="download")
         _select_cached_node(store)
         settings: DownloadSettings = meta["download"]
         if not settings.enabled:
@@ -686,11 +729,11 @@ def run_forever() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
-    lock = _acquire_run_lock()
+    lock = _acquire_run_lock("state.ll.watch.lock")
     if lock is None:
-        log.error("另一个 LoversLab 任务正在运行（profile 被占用），常驻进程退出")
+        log.error("另一个 LoversLab 采集任务正在运行，常驻进程退出")
         return 1
-    client_kwargs, store, notifier, meta = build(load_config())
+    client_kwargs, store, notifier, meta = build(load_config(), role="watch")
     _select_cached_node(store)
     interval = meta["interval_minutes"]
     log.info("LoversLab 常驻轮询启动，间隔 %d 分钟", interval)
