@@ -6,7 +6,7 @@ import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { getCharacterImagePath } from "@/lib/constants/character-images";
+import { getAllCategoryImagePath, getCharacterImagePath } from "@/lib/constants/character-images";
 import { cn } from "@/lib/utils";
 import { filterCharacterPickerItems, normalizeCharacterSearchQuery } from "./character-picker-filter";
 
@@ -254,6 +254,7 @@ function CharacterPickerBody({
                 href={allHref}
                 isActive={isAllActive}
                 onItemClick={onItemClick}
+                isAll
               />
             )}
             {filteredItems.map((item) => (
@@ -288,13 +289,16 @@ function PickerCell({
   href,
   isActive,
   onItemClick,
+  isAll = false,
 }: {
   label: string;
   href: string;
   isActive: boolean;
   onItemClick: ItemClickHandler;
+  /** 「全部」格：用四角色合影当头像，而不是首字占位 */
+  isAll?: boolean;
 }) {
-  const avatarPath = getCharacterImagePath(label);
+  const avatarPath = isAll ? getAllCategoryImagePath() : getCharacterImagePath(label);
 
   return (
     <Link

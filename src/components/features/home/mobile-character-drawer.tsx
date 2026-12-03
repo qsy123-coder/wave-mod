@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { getCharacterImagePath } from "@/lib/constants/character-images";
+import { getAllCategoryImagePath, getCharacterImagePath } from "@/lib/constants/character-images";
 import { cn } from "@/lib/utils";
 
 type MobileCharacterDrawerProps = {
@@ -107,6 +107,7 @@ export function MobileCharacterDrawer({
               label="全部"
               active={activeCharacter === null}
               onClick={() => onSelect(null)}
+              isAll
             />
             {characters.map((name) => (
               <PickerCell
@@ -131,13 +132,15 @@ function PickerCell({
   label,
   active,
   onClick,
+  isAll = false,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
+  /** 「全部」格：用四角色合影当头像 */
+  isAll?: boolean;
 }) {
-  // 「全部」没有专属头像，用等大占位块保持行高一致
-  const avatarPath = label === "全部" ? null : getCharacterImagePath(label);
+  const avatarPath = isAll ? getAllCategoryImagePath() : getCharacterImagePath(label);
 
   return (
     <button

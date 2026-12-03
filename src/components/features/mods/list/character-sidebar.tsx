@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
-import { getCharacterImagePath } from "@/lib/constants/character-images";
+import { getAllCategoryImagePath, getCharacterImagePath } from "@/lib/constants/character-images";
 import { isCurrentNavigationUrl, isPlainLeftClick } from "@/lib/navigation-url";
 import { useNavigationLoading } from "@/components/layout/navigation-loading-context";
 import { CharacterPickerDrawer } from "./character-picker-drawer";
@@ -51,6 +51,13 @@ const tagColors = [
 function resolveCategoryAvatar(label: string) {
   return getCharacterImagePath(label) ?? getCharacterImagePath("Other/Misc");
 }
+
+/**
+ * 「全部」不是数据库里的 character 值，不能登记进 CHARACTER_AVATARS（否则会凭空多出
+ * 一个分类），但它同样需要左侧头像。图是四名角色的 2×2 合影，放在
+ * public/character-imgs/全部.webp 并同步到 COS。
+ */
+const ALL_CATEGORY_AVATAR = getAllCategoryImagePath();
 
 /**
  * 点击分类卡片：拦「原地踏步」，其余**先把选中的角色写成乐观值**再交给 `<Link>` 走导航。
@@ -195,7 +202,7 @@ export function CharacterSidebar({
           prefetch={false}
           onClick={(event) => handleCardClick(event, allHref, isAllActive, allLabel, setPendingCharacter)}
           className={cn(
-            "border-[3px] border-black px-2.5 py-1.5 text-left text-[11px] font-black uppercase tracking-[0.12em] shadow-[3px_3px_0px_0px_#000] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000]",
+            "flex items-center gap-2 border-[3px] border-black px-2.5 py-2 text-left text-[11px] font-black uppercase tracking-[0.12em] shadow-[3px_3px_0px_0px_#000] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_#000]",
             // 按下反馈（按下态在 hover 之后出，Tailwind 的变体顺序保证它赢过 hover 的位移）
             "active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",
             isAllActive
@@ -203,6 +210,14 @@ export function CharacterSidebar({
               : "bg-white text-black/75"
           )}
         >
+          <Image
+            src={ALL_CATEGORY_AVATAR}
+            alt={allLabel}
+            width={32}
+            height={32}
+            unoptimized
+            className="size-8 shrink-0 rounded-full border-2 border-black object-cover"
+          />
           {allLabel}
           <span className="ml-1 text-[9px] opacity-50">{allCount}</span>
         </Link>

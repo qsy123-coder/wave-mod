@@ -9,7 +9,7 @@ import { ArrowRight, Grid3X3, Search } from "lucide-react";
 import { useGuestViewer as useSession } from "@/lib/viewer/guest-viewer";
 import { ModDetailDrawer } from "@/components/features/mods/detail/mod-detail-drawer";
 import { ModsInfiniteGrid } from "@/components/features/mods/list/mods-infinite-grid";
-import { getCharacterImagePath } from "@/lib/constants/character-images";
+import { getAllCategoryImagePath, getCharacterImagePath } from "@/lib/constants/character-images";
 import { buildModsFilterHref, isPlainLeftClick } from "@/lib/navigation-url";
 import type { ModSort, SiteMod } from "@/lib/mods";
 import { cn } from "@/lib/utils";
@@ -310,7 +310,8 @@ function CharacterCell({
   active: boolean;
   onClick: () => void;
 }) {
-  const avatarPath = label === "全部" ? null : getCharacterImagePath(label);
+  // 「全部」用四角色合影；其余分类用自己的头像，拿不到映射时退回首字占位
+  const avatarPath = label === "全部" ? getAllCategoryImagePath() : getCharacterImagePath(label);
 
   return (
     <Link
