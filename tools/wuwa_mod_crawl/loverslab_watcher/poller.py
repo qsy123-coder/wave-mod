@@ -590,7 +590,11 @@ def run_download_once() -> int:
         else:
             client = _open_client(client_kwargs)
             if not client.logged_in:
-                log.warning("登录态不可用：附件会标记 need_login")
+                # 登录失败时不要带着「未登录的浏览器」去下附件：
+                # 每个文件都会在 expect_download 上白等两分钟才判定失败。
+                log.warning("登录态不可用：附件标记 need_login，本轮只下预览图")
+                client.close()
+                client = None
         run_download(settings, meta["dl_state_path"], client=client)
         return 0
     except Exception as exc:  # noqa: BLE001
