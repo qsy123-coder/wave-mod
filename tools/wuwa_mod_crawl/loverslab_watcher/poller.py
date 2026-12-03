@@ -14,6 +14,7 @@ from __future__ import annotations
 import configparser
 import csv
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -59,6 +60,66 @@ GALLERY_SPEC = {
 }
 
 DOWNLOAD_TASK = "LoversLabModDownload"
+
+
+def _select_cached_node(store: Store) -> None:
+    """启动浏览器前，切回上次真正通过 Cloudflare 的节点。
+
+    自动选择/延迟排序经常落到被站点重点挑战的机房 IP（实测日本节点
+    一直停在 Just a moment）。把成功过的节点记下来，下次优先用它。
+    """
+    good = str(store.state.get("good_node") or "").strip()
+    if not good:
+        return
+    try:
+        from gamebanana_watcher.clash import current_selection, select_node
+
+        current = current_selection()
+        if current.get("node") != good:
+            select_node(str(current.get("group") or "GLOBAL"), good)
+            log.info("已切到上次验证可用的节点：%s", good)
+    except Exception as exc:  # noqa: BLE001 - 节点名失效时继续用当前节点
+        log.warning("恢复上次可用节点失败（不影响采集）：%s", exc)
+
+
+def _remember_good_node(store: Store) -> None:
+    try:
+        from gamebanana_watcher.clash import current_selection
+
+        node = str(current_selection().get("node") or "").strip()
+        if node:
+            store.state["good_node"] = node
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _acquire_run_lock(name: str = "state.ll.run.lock"):
+    """同一时间只允许一个 LoversLab 浏览器进程。
+
+    两个进程共用 ``.ll-profile`` 时，Chrome 的 profile 锁会让后启动的实例
+    直接失败，表象常常是「Cloudflare 过不去」。计划任务与手动排查同时跑是
+    很容易发生的，所以用文件锁挡住。
+    """
+    path = BASE_DIR / name
+    fh = open(path, "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:  # pragma: no cover - 本机是 Windows
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return None
+    fh.seek(0)
+    fh.truncate()
+    fh.write(str(os.getpid()).encode("ascii", "ignore"))
+    fh.flush()
+    return fh
 
 
 # ---------------------------------------------------------------- 配置
@@ -115,7 +176,9 @@ def build(cfg: configparser.ConfigParser) -> tuple[dict[str, Any], Store, Notifi
         "proxy": proxy,
         "headless": True if not auth else auth.getboolean("headless", True),
         "timeout": poll.getint("http_timeout", 60) if poll else 60,
-        "cf_wait": poll.getint("cf_wait_seconds", 45) if poll else 45,
+        "cf_wait": poll.getint("cf_wait_seconds", 90) if poll else 90,
+        "cf_retries": poll.getint("cf_retries", 2) if poll else 2,
+        "rotate_on_fail": net.getboolean("rotate_on_cf_fail", True) if net else True,
         "email": auth.get("email", "").strip() if auth else "",
         "password": auth.get("password", "").strip() if auth else "",
         "channel": (auth.get("browser_channel", "chrome") if auth else "chrome").strip() or "chrome",
@@ -387,6 +450,8 @@ def poll_once(
     versions: dict[str, str] = store.state.setdefault("versions", {})
 
     candidates = collect_candidates(client, meta)
+    # 这一轮页面都拿到了，说明当前出口节点能过 Cloudflare，记下来给下一轮用
+    _remember_good_node(store)
     log.info("候选合计 %d 条（库内已见 %d）", len(candidates), len(seen & set(candidates)))
 
     new_items: list[dict[str, Any]] = []
@@ -555,9 +620,14 @@ def run_once() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
+    lock = _acquire_run_lock()
+    if lock is None:
+        log.warning("另一个 LoversLab 任务正在运行（profile 被占用），跳过本轮")
+        return 0
     client: LoversLabClient | None = None
     try:
         client_kwargs, store, notifier, meta = build(load_config())
+        _select_cached_node(store)
         client = _open_client(client_kwargs)
         poll_once(client, store, notifier, meta)
         return 0
@@ -572,15 +642,21 @@ def run_once() -> int:
     finally:
         if client is not None:
             client.close()
+        lock.close()
 
 
 def run_download_once() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
+    lock = _acquire_run_lock()
+    if lock is None:
+        log.warning("另一个 LoversLab 任务正在运行（profile 被占用），跳过本轮")
+        return 0
     client: LoversLabClient | None = None
     try:
-        client_kwargs, _, _, meta = build(load_config())
+        client_kwargs, store, _, meta = build(load_config())
+        _select_cached_node(store)
         settings: DownloadSettings = meta["download"]
         if not settings.enabled:
             log.info("下载未启用")
@@ -603,13 +679,19 @@ def run_download_once() -> int:
     finally:
         if client is not None:
             client.close()
+        lock.close()
 
 
 def run_forever() -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
+    lock = _acquire_run_lock()
+    if lock is None:
+        log.error("另一个 LoversLab 任务正在运行（profile 被占用），常驻进程退出")
+        return 1
     client_kwargs, store, notifier, meta = build(load_config())
+    _select_cached_node(store)
     interval = meta["interval_minutes"]
     log.info("LoversLab 常驻轮询启动，间隔 %d 分钟", interval)
     client = _open_client(client_kwargs)
@@ -633,6 +715,7 @@ def run_forever() -> int:
             time.sleep(interval * 60)
         except KeyboardInterrupt:
             client.close()
+            lock.close()
             return 0
 
 

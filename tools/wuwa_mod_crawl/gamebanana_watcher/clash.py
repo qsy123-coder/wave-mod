@@ -564,6 +564,60 @@ def ensure_fast_node(
     return {"ok": False, "switched": False, "node": current, "speed": best_speed}
 
 
+def rotate_node(
+    probe_url: str = "https://www.loverslab.com/",
+    *,
+    timeout_ms: int = 5000,
+    max_try: int = 3,
+) -> dict[str, Any]:
+    """切到一个**不同的**出口节点（按目标站点测速排序）。
+
+    与 :func:`switch_to_working_node` 的区别：这里不做 HTTP 状态复验 ——
+    LoversLab 在 Cloudflare 后面，任何节点用 requests 探测都只会拿到 403，
+    真正能不能过挑战只能由浏览器验证。所以只负责「换一个 IP 试试」。
+    """
+    try:
+        proxies = (_request_json("/proxies") or {}).get("proxies") or {}
+        group, info = _pick_group(proxies)
+    except Exception as exc:  # noqa: BLE001 - Clash 未开时静默跳过
+        return {"ok": False, "error": f"Clash 控制接口不可用：{exc}"}
+
+    previous = str(info.get("now") or "")
+    candidates = [
+        str(name)
+        for name in (info.get("all") or [])
+        if str(name) != previous and _is_leaf_node(proxies, str(name))
+    ]
+    if not candidates:
+        return {"ok": False, "previous": previous, "error": "没有可切换的出口节点"}
+
+    try:
+        delays = _group_delays(group, probe_url, timeout_ms)
+    except Exception:  # noqa: BLE001
+        delays = {}
+    if delays:
+        ordered = [n for n in candidates if delays.get(n, 0) > 0]
+        ordered.sort(key=lambda n: delays[n])
+    else:
+        ordered = candidates
+
+    for name in ordered[:max_try]:
+        try:
+            select_node(group, name)
+        except ClashError as exc:
+            log.warning("切换节点 %s 失败：%s", name, exc)
+            continue
+        time.sleep(0.5)
+        log.warning(
+            "Cloudflare 挑战失败，已换节点：%s → %s（延迟 %sms）",
+            previous or "—", name, delays.get(name, "?"),
+        )
+        return {"ok": True, "group": group, "previous": previous,
+                "node": name, "delay": delays.get(name)}
+
+    return {"ok": False, "previous": previous, "error": "候选节点都切换失败"}
+
+
 def switch_to_working_node(
     probe_urls: str | Iterable[str],
     proxy_url: str = "http://127.0.0.1:7897",

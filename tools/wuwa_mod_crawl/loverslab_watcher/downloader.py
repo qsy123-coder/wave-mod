@@ -29,7 +29,7 @@ from typing import Any, Iterable
 
 import requests
 
-from .client import LoversLabClient, LoginRequired
+from .client import ExternalDownload, LoversLabClient, LoginRequired
 
 log = logging.getLogger("loverslab.download")
 
@@ -429,6 +429,21 @@ def run_download(
             item["status"] = "need_login"
             item["last_error"] = str(exc)
             log.error("需要登录：%s", exc)
+        except ExternalDownload as exc:
+            # Mega / Google Drive 等站外链接：浏览器下不了，记下来让人手动处理
+            item["status"] = "manual"
+            item["external_url"] = exc.url
+            item["last_error"] = f"站外链接：{exc.url}"
+            log.warning(
+                "站外链接（需手动下载）：%s -> %s",
+                item.get("title") or fid, exc.url,
+            )
+            try:
+                note = today_dir / "需手动下载.txt"
+                with note.open("a", encoding="utf-8") as fh:
+                    fh.write(f"{item.get('title') or fid}\t{exc.url}\n")
+            except OSError as write_exc:  # noqa: BLE001
+                log.warning("写「需手动下载.txt」失败：%s", write_exc)
         except Exception as exc:  # noqa: BLE001 - 单条失败不中断队列
             item["status"] = "failed"
             item["last_error"] = f"{type(exc).__name__}: {exc}"[:300]

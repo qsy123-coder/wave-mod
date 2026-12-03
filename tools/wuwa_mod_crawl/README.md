@@ -690,8 +690,14 @@ browser_channel = chrome
   临时打开窗口），之后脚本直接复用，不会去碰验证码。
 - 没有账号/没填 `[auth]` 时：**采集照常**（元数据 + 预览图都能拿），
   附件在下载队列里标记 `need_login`，不会反复重试；填上账号后的下一轮自动补下。
-- 附件下载是**浏览器原生下载**（Playwright `expect_download`），不走 requests，
-  所以 `?do=download` 的重定向、Cloudflare、登录 cookie 全部由 Chrome 处理。
+- 附件下载是**浏览器原生下载**，不走 requests，所以 `?do=download` 的重定向、
+  Cloudflare、登录 cookie 全部由 Chrome 处理。
+- IPS 的下载是**两段式**：`?do=download` 先返回「Download your files」确认页，
+  点确认按钮后有 **15 秒倒计时**（AJAX 返回 `download/currentTime`），
+  再跳转到确认链接。脚本会点按钮并等倒计时走完。
+- 确认链接可能是**站外网盘**（实测 `Kitsune Wives` 就是 Mega 文件夹）：
+  浏览器下不了，队列记为 `manual`，并把 `标题<TAB>链接` 追加到当天的
+  `LoversLab/需手动下载.txt`，不会当失败反复重试。站内附件则正常落盘。
 
 #### 下载落盘
 
@@ -732,14 +738,27 @@ powershell -File local/install_ll_download_task.ps1   # LoversLabModDownload，�
 
 #### 排障
 
+**Cloudflare 自愈流程**（`loverslab_watcher/client.py`）：
+
+1. 挑战期间持续模拟鼠标移动；检测到 Turnstile 复选框时点一下。
+2. 等待 `cf_wait_seconds`（默认 90 秒），不是 45 秒。
+3. 失败后**自动换一个 Clash 出口节点**（`rotate_on_cf_fail = true`），并清空
+   cookie —— `cf_clearance` 与出口 IP 绑定，换 IP 后旧 cookie 反而会卡循环。
+4. 重新挑战，最多 `cf_retries`（默认 2）次。
+5. 同一时间只允许一个浏览器进程：`state.ll.run.lock` 文件锁。计划任务和手动
+   排查同时跑时会直接跳过后者，避免 Chrome profile 互锁（这也是「CF 老过不了」
+   的常见原因）。
+
 | 现象 | 原因 / 处理 |
 |---|---|
-| 日志 `Cloudflare 挑战未通过` | 代理节点挂了。跑 `scripts/local-proxy.ps1 -Best` 切节点后重试 |
+| 日志 `Cloudflare 挑战未通过` | 三次都失败：当前出口 IP 被站点标记。跑 `scripts/local-proxy.ps1 -Best` 换到其它地区节点；仍不行就临时 `headless = false` 手动过一次挑战（clearance 会存进 `.ll-profile`，之后恢复 `true`） |
 | 连续几轮搜索结果全是 0 | 搜索冷却没等够，或节点被站点限流；把 `search_gap_seconds` 调到 35–40 |
 | 下载队列全是 `need_login` | `[auth]` 没填；填完下一轮自动补下 |
 | 登录报「账号启用了二次验证」 | 用 `headless = false` 手动登录一次，profile 会保留登录态 |
-| 下载到的是网页不是压缩包 | 该文件是外链（Mega 等），脚本会报错并把原帖 URL 写进日志，需手动处理 |
+| 队列状态 `manual` / 出现 `需手动下载.txt` | 该文件的确认链接是 Mega / Google Drive 等站外网盘；按文件里的链接手动转存 |
+| 下载卡在「Download your files」页 | 站点 15 秒倒计时；脚本会自动等。若网络断了，换节点后重试 |
 | `browser_channel = chrome` 找不到浏览器 | 装 Chrome，或改成 `msedge` / 留空用 Playwright 自带 Chromium |
+| 日志 `另一个 LoversLab 任务正在运行` | 文件锁生效，本轮跳过；等上一轮结束即可 |
 
 ---
 

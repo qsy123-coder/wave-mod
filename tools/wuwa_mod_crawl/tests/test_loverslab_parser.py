@@ -134,6 +134,28 @@ class Keywords(unittest.TestCase):
         self.assertFalse(p.looks_like_wuthering("Wuthering Waves", ["今汐"]))
 
 
+class CloudflareDetection(unittest.TestCase):
+    def test_challenge_titles(self):
+        from loverslab_watcher.client import is_challenge_title
+
+        self.assertTrue(is_challenge_title("Just a moment..."))
+        self.assertTrue(is_challenge_title("Attention Required! | Cloudflare"))
+        self.assertTrue(is_challenge_title("Security Check"))
+        self.assertTrue(is_challenge_title("Verifying you are human"))
+        self.assertFalse(is_challenge_title("Forums - LoversLab"))
+        self.assertFalse(is_challenge_title("Sorry, there is a problem"))
+
+    def test_external_host_detection(self):
+        from loverslab_watcher.client import LoversLabClient
+
+        check = LoversLabClient._is_external_url
+        self.assertFalse(check("https://www.loverslab.com/files/file/1-x/?do=download"))
+        self.assertFalse(check("https://loverslab.com/"))
+        self.assertTrue(check("https://mega.nz/folder/CPQCDYrT#key"))
+        self.assertTrue(check("https://drive.google.com/file/d/xxx"))
+        self.assertFalse(check(""))
+
+
 class Pagination(unittest.TestCase):
     def test_search_page(self):
         url = "https://www.loverslab.com/search/?q=x&quick=1&sortby=newest"
