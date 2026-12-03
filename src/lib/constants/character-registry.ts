@@ -35,6 +35,12 @@ export const CHARACTER_AVATARS: Record<string, string> = {
   "Skins": "/character-imgs/皮肤.png",
   "Other/Misc": "/character-imgs/其他角色.webp",
   "UI": "/character-imgs/UI界面.png",
+  // 武器（2026-12-03）：库内确实有 5 条，是唯一一个「在侧栏里却没有头像」的分类
+  // （docs/character-picker-drawer-prd.md 当时就记下了这点）。图片早就在
+  // public/character-imgs/ 且已同步到 COS，只是从没登记进本表，所以侧栏、抽屉、
+  // 手机端横条都会整块跳过 Image、只剩文字。补上后所有分类左边都有头像。
+  // 它不是 CHARACTER_RELEASE_DATES 里的角色，排序时自然落在所有角色之后。
+  "武器": "/character-imgs/武器.webp",
   // 怪物（2026-10-17 由用户明确要求新建）：放周本 Boss 型 mod —— 改的是怪物模型、
   // 不是可操作角色，与同角色的本体 mod 不是一套东西（同「爱弥斯的机甲」的思路）。
   // 名字取自用户选定；头像由用户提供的 npc.webp 缩到 128×128。

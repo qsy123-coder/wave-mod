@@ -42,6 +42,17 @@ const tagColors = [
 ];
 
 /**
+ * 分类行的头像 URL；没有专属图的分类退回「其他/Misc」的剪影。
+ *
+ * 2026-12-03 用户要求「分类左边都要有头像」：原来的写法是拿不到映射就整块跳过
+ * `<Image>`，那一行只剩文字、和上下行错位（库里唯一命中的是「武器」，已补进
+ * CHARACTER_AVATARS）。这里再兜一层，以后新增角色/分类忘了配图时也不会秃一块。
+ */
+function resolveCategoryAvatar(label: string) {
+  return getCharacterImagePath(label) ?? getCharacterImagePath("Other/Misc");
+}
+
+/**
  * 点击分类卡片：拦「原地踏步」，其余**先把选中的角色写成乐观值**再交给 `<Link>` 走导航。
  *
  * 卡片从 `<button onClick={router.push}>` 换成真 `<a href>`，是为了**水合之前**那一段：
@@ -198,7 +209,7 @@ export function CharacterSidebar({
 
         {/* 特殊分类 */}
         {specialCategories.map((item, i) => {
-          const avatarPath = getCharacterImagePath(item.label);
+          const avatarPath = resolveCategoryAvatar(item.label);
 
           return (
             <Link
@@ -237,7 +248,7 @@ export function CharacterSidebar({
         {/* 角色列表 - 隐藏滚动条 */}
         <div className="flex flex-col gap-1.5 overflow-y-auto" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           {characterItems.map((item, i) => {
-            const avatarPath = getCharacterImagePath(item.label);
+            const avatarPath = resolveCategoryAvatar(item.label);
 
             return (
               <Link
