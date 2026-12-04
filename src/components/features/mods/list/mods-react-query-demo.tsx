@@ -8,6 +8,7 @@ import { LoaderCircle, Trophy } from "lucide-react";
 import { ModInteractionBar } from "@/components/layout/mod-interaction-bar";
 import { MotionReveal } from "@/components/layout/motion-reveal";
 import { Badge } from "@/components/ui/badge";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import type { ModSort, PaginatedResult, SiteMod } from "@/lib/mods";
 
 const PAGE_SIZE = 12;
@@ -29,6 +30,8 @@ type ModsReactQueryDemoProps = {
 };
 
 export function ModsReactQueryDemo({ character, query, sort }: ModsReactQueryDemoProps) {
+  // 浏览量只对后台登录的那台机器显示
+  const showCounts = useAdminViewer();
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     initialPageParam: 1,
@@ -101,7 +104,9 @@ export function ModsReactQueryDemo({ character, query, sort }: ModsReactQueryDem
                 <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap gap-2">
                     <Badge className="neo-sticker bg-[#ffd84f] px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-black hover:bg-[#ffd84f]">{mod.character}</Badge>
-                    <Badge className="neo-sticker bg-[#ff7a7a] px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-black hover:bg-[#ff7a7a]">浏览 {mod.views}</Badge>
+                    {showCounts ? (
+                      <Badge className="neo-sticker bg-[#ff7a7a] px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-black hover:bg-[#ff7a7a]">浏览 {mod.views}</Badge>
+                    ) : null}
                   </div>
                   <h3 className="text-lg font-black leading-tight">{mod.title}</h3>
                   <ModInteractionBar mod={mod} />

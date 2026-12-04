@@ -8,6 +8,7 @@ import { ModCard } from "@/components/common/mod-card";
 import { FavoriteButton } from "@/components/features/mods/detail/favorite-button";
 import { MotionReveal } from "@/components/layout/motion-reveal";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { getDeviceId } from "@/lib/engagement/device";
 import type { SiteMod } from "@/lib/mods";
 
@@ -30,6 +31,8 @@ type Props = {
  * 一次请求失败就整页白掉。
  */
 export function FavoritesClient({ serverMods, signedIn, gameKey }: Props) {
+  // 收藏量只对后台登录的那台机器显示
+  const showCounts = useAdminViewer();
   const [mods, setMods] = useState<SiteMod[]>(serverMods);
   const [loading, setLoading] = useState(true);
 
@@ -160,7 +163,7 @@ export function FavoritesClient({ serverMods, signedIn, gameKey }: Props) {
                 id={mod.id}
                 isFavorited
                 isLoggedIn
-                favoriteCount={mod.favorites}
+                favoriteCount={showCounts ? mod.favorites : undefined}
                 nextPath="/favorites"
                 variant="destructive"
                 favoriteLabel="收藏资源"

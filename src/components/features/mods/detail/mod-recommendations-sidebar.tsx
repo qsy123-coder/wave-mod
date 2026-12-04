@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { ChevronLeft, ChevronRight, Compass, Download, Flame, Sparkles, Stars, X } from "lucide-react";
 
 import { ModCard } from "@/components/common/mod-card";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import type { SiteMod } from "@/lib/mods";
 
 type ModRecommendationsSidebarProps = {
@@ -26,6 +27,9 @@ export function ModRecommendationsSidebar({
   open,
   priorityCharacter,
 }: ModRecommendationsSidebarProps) {
+  // 推荐卡上的「览 N」只对后台登录的那台机器显示
+  const showCounts = useAdminViewer();
+
   const visibleItems = useMemo(() => {
     const sameCharacter = items.filter((item) => item.character === priorityCharacter);
     const others = items.filter((item) => item.character !== priorityCharacter);
@@ -133,7 +137,9 @@ export function ModRecommendationsSidebar({
                         </div>
                         <div className="grid grid-cols-2 gap-1.5 text-[10px] font-black uppercase tracking-[0.12em]">
                           <div className="border-4 border-black bg-[#FFFDF5] px-2 py-1 shadow-[2px_2px_0px_0px_#000]">下 {mod.downloads}</div>
-                          <div className="border-4 border-black bg-[#FFFDF5] px-2 py-1 shadow-[2px_2px_0px_0px_#000]">览 {mod.views}</div>
+                          {showCounts ? (
+                            <div className="border-4 border-black bg-[#FFFDF5] px-2 py-1 shadow-[2px_2px_0px_0px_#000]">览 {mod.views}</div>
+                          ) : null}
                         </div>
                       </>
                     )}

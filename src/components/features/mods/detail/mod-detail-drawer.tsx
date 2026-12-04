@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { withCosImageHost } from "@/lib/cos/shared";
 import { reportView } from "@/lib/engagement/client";
 import { isDownloadBaseFromZero } from "@/lib/engagement/downloads-policy";
@@ -172,6 +173,9 @@ export function ModDetailDrawer({
     // 基线来自快照里的历史下载数；点下载后由互动接口实时 +1（以前这里永远是快照值）
     downloads: mod?.downloads ?? 0,
   });
+
+  // 浏览 / 收藏量只对后台登录的那台机器显示；访客只看到下载量（计数与排序都不受影响）
+  const showCounts = useAdminViewer();
 
   /**
    * 统计行里显示的下载量。
@@ -392,7 +396,7 @@ export function ModDetailDrawer({
                   data-slot="drawer-stats"
                   className="flex min-w-[132px] flex-1 items-center justify-center border-[3px] border-black bg-white px-2 py-1 text-center text-[10px] font-black leading-4 text-black shadow-[3px_3px_0px_0px_#000]"
                 >
-                  {counts.views} 次浏览 · {displayDownloads} 次下载
+                  {showCounts ? `${counts.views} 次浏览 · ${displayDownloads} 次下载` : `${displayDownloads} 次下载`}
                 </div>
               </div>
 
@@ -473,7 +477,7 @@ export function ModDetailDrawer({
                   isFavorited={Boolean(mod.isFavorited)}
                   isLoggedIn={isLoggedIn}
                   nextPath={`/mods/${mod.id}`}
-                  favoriteCount={mod.favorites}
+                  favoriteCount={showCounts ? mod.favorites : undefined}
                 />
               ) : null}
             </div>

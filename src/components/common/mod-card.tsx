@@ -6,6 +6,7 @@ import { ArrowUpRight, Eye, Heart, ImageOff } from "lucide-react";
 
 import { CardFavoriteButton } from "@/components/common/card-favorite-button";
 import { Badge } from "@/components/ui/badge";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { COS_IMG_CARD, COS_IMG_THUMB, cosImageSrcSet, withCosImageTransform } from "@/lib/cos/shared";
 import { useEngagement } from "@/lib/engagement/use-engagement";
 import { appendImageRetryParam, appendImageRetryParamToSrcSet } from "@/lib/image-retry";
@@ -250,6 +251,9 @@ export function ModCard({
     views: mod.views,
   });
 
+  // 浏览 / 收藏量只对后台登录的那台机器显示，访客看到的卡片只有图（数值本身照常统计）
+  const showCounts = useAdminViewer();
+
   // hover 卡片时标题显示全称（默认 6 字缩写）；竖排换行见 styles.title 的 group-hover:line-clamp-none
   const [isTitleExpanded, setIsTitleExpanded] = useState(false);
   const cardHoverHandlers = {
@@ -294,7 +298,7 @@ export function ModCard({
     </>
   );
 
-  const compactStats = showInteractionBar ? (
+  const compactStats = showInteractionBar && showCounts ? (
     <div className="flex flex-wrap items-center gap-1.5 max-sm:hidden px-1.5 py-0.5 text-xs font-bold text-black/80 bg-[var(--neo-panel)]/20">
       <span className="inline-flex items-center gap-1">
         <Eye className="size-3.5" />{counts.views}

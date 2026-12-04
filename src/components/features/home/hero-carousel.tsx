@@ -19,6 +19,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { COS_IMG_HERO, cosImageSrcSet, withCosImageTransform } from "@/lib/cos/shared";
 import { useEngagement } from "@/lib/engagement/use-engagement";
 import { isPlainLeftClick } from "@/lib/navigation-url";
@@ -32,11 +33,15 @@ import type { SiteMod } from "@/lib/mods";
  * 而互动写入已经不再进 Supabase ⇒ 直接渲染会**永远停在基线**，等多久都不动。
  */
 function HeroCountPills({ mod }: { mod: SiteMod }) {
+  // 浏览 / 收藏量只对后台登录的那台机器显示；访客首屏完全没有这两个 pill
+  const showCounts = useAdminViewer();
   const { counts } = useEngagement(mod.id, {
     likes: mod.likes,
     favorites: mod.favorites,
     views: mod.views,
   });
+
+  if (!showCounts) return null;
 
   return (
     <>

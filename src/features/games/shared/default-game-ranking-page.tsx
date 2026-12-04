@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Crown, Download, Flame, Heart, Trophy } from "lucide-react";
 
 import type { GameConfig } from "@/config/games";
+import { AdminOnly } from "@/components/common/admin-only";
 import { ModCard } from "@/components/common/mod-card";
 import { MotionReveal } from "@/components/layout/motion-reveal";
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +121,7 @@ function CreatorRanking({
   );
 }
 
-function RankingList({ game, icon, mods, title, valueLabel, valueOf }: { game: GameConfig; icon: React.ReactNode; mods: SiteMod[]; title: string; valueLabel: string; valueOf: (mod: SiteMod) => string }) {
+function RankingList({ game, icon, mods, title, valueLabel, valueOf, valueAdminOnly = false }: { game: GameConfig; icon: React.ReactNode; mods: SiteMod[]; title: string; valueLabel: string; valueOf: (mod: SiteMod) => string; valueAdminOnly?: boolean }) {
   return (
     <MotionReveal delay={0.14} y={22} rotate={1}>
       <section className="neo-card bg-[var(--neo-panel)] p-4 text-black">
@@ -135,7 +136,13 @@ function RankingList({ game, icon, mods, title, valueLabel, valueOf }: { game: G
                 <span className="block truncate text-base font-black">{mod.title}</span>
                 <span className="mt-1 block text-xs font-bold text-black/60">{mod.character} / v{mod.version}</span>
               </span>
-              <span className="text-sm font-black uppercase tracking-[0.12em]">{valueLabel} {valueOf(mod)}</span>
+              {valueAdminOnly ? (
+                <AdminOnly>
+                  <span className="text-sm font-black uppercase tracking-[0.12em]">{valueLabel} {valueOf(mod)}</span>
+                </AdminOnly>
+              ) : (
+                <span className="text-sm font-black uppercase tracking-[0.12em]">{valueLabel} {valueOf(mod)}</span>
+              )}
             </Link>
           ))}
         </div>
@@ -195,7 +202,7 @@ export async function DefaultGameRankingPage({ game }: { game: GameConfig }) {
 
       <section className="grid gap-5 xl:grid-cols-2">
         <RankingList game={game} icon={<Download className="size-4" />} mods={downloadMods} title="下载榜" valueLabel="下载" valueOf={(mod) => String(mod.downloads)} />
-        <RankingList game={game} icon={<Heart className="size-4" />} mods={favoriteMods} title="收藏榜" valueLabel="收藏" valueOf={(mod) => String(mod.favorites)} />
+        <RankingList game={game} icon={<Heart className="size-4" />} mods={favoriteMods} title="收藏榜" valueLabel="收藏" valueOf={(mod) => String(mod.favorites)} valueAdminOnly />
       </section>
 
       <MotionReveal delay={0.16} y={22} rotate={-1}>

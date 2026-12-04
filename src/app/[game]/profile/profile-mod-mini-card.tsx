@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Download, Heart } from "lucide-react";
 
+import { AdminOnly } from "@/components/common/admin-only";
 import type { CreatorProfile } from "@/lib/mods";
 import { isExternalStorageUrl } from "@/lib/storage/shared";
 
@@ -55,10 +56,12 @@ export function ProfileModMiniCard({
             <Download className="size-3" />
             {compact(mod.downloads)}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Heart className="size-3" />
-            {compact(mod.favorites)}
-          </span>
+          <AdminOnly>
+            <span className="inline-flex items-center gap-1">
+              <Heart className="size-3" />
+              {compact(mod.favorites)}
+            </span>
+          </AdminOnly>
         </div>
       </div>
     </Link>

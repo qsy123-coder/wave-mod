@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import type { GameConfig } from "@/config/games";
+import { AdminOnly } from "@/components/common/admin-only";
 import type { CreatorProfile, FavoriteMod } from "@/lib/mods";
 import { isExternalStorageUrl } from "@/lib/storage/shared";
 
@@ -128,7 +129,7 @@ export function ProfileContent({
                   className="border-r border-black/10 last:border-r-0 px-1"
                 >
                   <p className="text-lg sm:text-xl font-black text-black">
-                    {stat.value}
+                    {stat.adminOnly ? <AdminOnly fallback="—">{stat.value}</AdminOnly> : stat.value}
                   </p>
                   <p className="mt-0.5 sm:mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.12em] text-black">
                     {stat.label}

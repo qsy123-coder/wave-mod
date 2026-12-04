@@ -28,7 +28,7 @@ async function CreatorData({ params }: PageProps) {
   const stats: StatItem[] = [
     { label: "Mods Published", value: String(profile.stats.modCount) },
     { label: "Total Downloads", value: compact(profile.stats.totalDownloads) },
-    { label: "Favorites Received", value: compact(profile.stats.totalFavorites) },
+    { label: "Favorites Received", value: compact(profile.stats.totalFavorites), adminOnly: true },
     { label: "Following", value: "—" },
   ];
 
