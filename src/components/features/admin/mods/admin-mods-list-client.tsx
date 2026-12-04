@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -45,6 +45,14 @@ export function AdminModsListClient({
   const [censorFile, setCensorFile] = useState<File | null>(null);
   const [censorLoadingKey, setCensorLoadingKey] = useState<string | null>(null);
   const [censorSaving, setCensorSaving] = useState(false);
+
+  // 合并弹窗需要完整数据（缩略图 / 标题 / 是否已是合并卡），按勾选顺序取当前页的记录
+  const selectedMods = useMemo(() => {
+    const byId = new Map(mods.map((mod) => [mod.id, mod]));
+    return Array.from(selectedIds)
+      .map((id) => byId.get(id))
+      .filter((mod): mod is AdminMod => Boolean(mod));
+  }, [mods, selectedIds]);
 
   // 勾选框直接点击：按 checked 值精确设置（勾选框内部 stopPropagation，不会触发卡片点击）
   const setSelect = useCallback((id: string, checked: boolean) => {
@@ -158,6 +166,25 @@ export function AdminModsListClient({
     }
   };
 
+  /** 预览图排序 / 删除 / 追加成功：同步弹窗里的本地数据，不关弹窗也能继续操作 */
+  const applyUpdatedImages = useCallback((images: string[], variant?: string) => {
+    setImagesMod((current) => {
+      if (!current) return current;
+
+      if (variant) {
+        const variantImages = { ...(current.variantImages ?? {}) };
+        if (images.length > 0) {
+          variantImages[variant] = images;
+        } else {
+          delete variantImages[variant];
+        }
+        return { ...current, variantImages };
+      }
+
+      return { ...current, images, coverImage: images[0] ?? current.coverImage };
+    });
+  }, []);
+
   const applyCensoredImage = async (file: File) => {
     if (!censorTarget || censorSaving) return;
 
@@ -220,6 +247,7 @@ export function AdminModsListClient({
           batchRow={
             <BatchActionBar
               selectedIds={Array.from(selectedIds)}
+              selectedMods={selectedMods}
               onClearSelection={clearSelection}
               variant="inline"
             />
@@ -301,6 +329,7 @@ export function AdminModsListClient({
           if (!open) setImagesMod(null);
         }}
         onCensor={(index, variant) => void startCensor(index, variant)}
+        onImagesUpdated={applyUpdatedImages}
       />
 
       <CensorDialog

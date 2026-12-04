@@ -1,22 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoaderCircle, PencilRuler, Trash2, CheckCircle, XCircle, Star, StarOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Layers, LoaderCircle, PencilRuler, Trash2, CheckCircle, XCircle, Star, StarOff } from "lucide-react";
+import { toast } from "sonner";
 
 import { batchDeleteMods, batchFeatureMods, batchPublishMods, type BatchResult } from "@/actions/admin/batch-actions";
+import type { AdminMod } from "@/lib/mods";
 import { BatchEditModal } from "./batch-edit-modal";
+import { MergeModsDialog } from "./merge-mods-dialog";
 
 type BatchActionBarProps = {
   selectedIds: string[];
+  /** 当前页里被勾选的记录（按勾选顺序），合并弹窗要用完整数据 */
+  selectedMods: AdminMod[];
   onClearSelection: () => void;
   /** inline：嵌入白色筛选卡片第二行（无悬浮容器与外框）；默认 floating：页面底部悬浮条 */
   variant?: "floating" | "inline";
 };
 
-export function BatchActionBar({ selectedIds, onClearSelection, variant = "floating" }: BatchActionBarProps) {
+export function BatchActionBar({ selectedIds, selectedMods, onClearSelection, variant = "floating" }: BatchActionBarProps) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<BatchResult | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showMergeModal, setShowMergeModal] = useState(false);
 
   // 结果展示 5 秒后自动消失
   useEffect(() => {
@@ -67,6 +75,15 @@ export function BatchActionBar({ selectedIds, onClearSelection, variant = "float
     onClearSelection();
   };
 
+  const handleMerged = (labels: string[]) => {
+    setShowMergeModal(false);
+    // 合并的源卡片被下架，列表成员变了，必须重新拉一次 server component
+    router.refresh();
+    toast.success(`合并完成，共 ${labels.length} 个版本。源卡片已下架，可在「草稿」筛选里恢复。`);
+    setResult({ success: Math.max(0, selectedMods.length - 1), failed: [] });
+    onClearSelection();
+  };
+
   const hasSelection = selectedIds.length > 0;
 
   const content = (
@@ -82,6 +99,15 @@ export function BatchActionBar({ selectedIds, onClearSelection, variant = "float
                 <button type="button" onClick={() => setShowEditModal(true)} disabled={loading}
                   className="inline-flex items-center gap-1.5 border-[3px] border-black bg-white px-3 py-2 text-xs font-black uppercase tracking-[0.12em] text-black shadow-[3px_3px_0px_0px_#000] transition hover:-translate-y-0.5 disabled:opacity-40">
                   <PencilRuler className="size-3.5" />批量编辑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMergeModal(true)}
+                  disabled={loading || selectedMods.length < 2}
+                  title={selectedMods.length < 2 ? "至少选择 2 张卡片才能合并" : "把多张卡片合并成一张多变体卡"}
+                  className="inline-flex items-center gap-1.5 border-[3px] border-black bg-[#7de2d1] px-3 py-2 text-xs font-black uppercase tracking-[0.12em] text-black shadow-[3px_3px_0px_0px_#000] transition hover:-translate-y-0.5 disabled:opacity-40"
+                >
+                  <Layers className="size-3.5" />合并卡片
                 </button>
                 <button type="button" onClick={() => handlePublish(true)} disabled={loading}
                   className="inline-flex items-center gap-1.5 border-[3px] border-black bg-[#4ade80] px-3 py-2 text-xs font-black uppercase tracking-[0.12em] text-black shadow-[3px_3px_0px_0px_#000] transition hover:-translate-y-0.5 disabled:opacity-40">
@@ -153,6 +179,15 @@ export function BatchActionBar({ selectedIds, onClearSelection, variant = "float
           selectedIds={selectedIds}
           onClose={() => setShowEditModal(false)}
           onComplete={handleEditComplete}
+        />
+      ) : null}
+
+      {showMergeModal ? (
+        <MergeModsDialog
+          mods={selectedMods}
+          open={showMergeModal}
+          onOpenChange={setShowMergeModal}
+          onMerged={handleMerged}
         />
       ) : null}
     </>
