@@ -101,9 +101,13 @@ export async function GET(request: NextRequest) {
   const degraded = result.degraded === true;
   const { degraded: _degraded, ...body } = result;
   const headers: Record<string, string> = {
+    // `max-age=0` 是给浏览器的：没有它时部分浏览器会按启发式规则缓存
+    // JSON，后台改完封面尺寸后访客端可能几小时都拿旧数据（2026-12-05 黑边问题）。
+    // 共享缓存（香港 nginx）忽略整个 Cache-Control，只看 s-maxage 之外的配置，
+    // 所以这条不影响反代缓存。
     "Cache-Control": degraded
       ? "no-store"
-      : `public, s-maxage=${maxAge}, stale-while-revalidate=3600`,
+      : `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=3600`,
   };
 
   if (degraded) {

@@ -29,6 +29,12 @@ import { mergePagesById } from "@/lib/mods-domain/merge-pages";
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
+ * 实测比例与库内比例视为「同一张图」的容差（对数差 0.15 ≈ 相差 16%）。
+ * 超过它就说明库内尺寸记的是旧封面，必须让实测值接管排版。
+ */
+const RATIO_TOLERANCE = 0.15;
+
+/**
  * 往上找最近的滚动容器：列表是在它里面滚的，不是整个窗口。
  *
  * 为什么 observer 必须拿它当 root：rootMargin 只扩展 **root** 的边界，中间层祖先的
@@ -492,27 +498,37 @@ export function ModsInfiniteGrid({ character, direct = false, gameKey, initialMo
   const pendingRatiosRef = useRef<Record<string, number>>({});
   const ratioFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** 库内封面比例：id → 宽高比（只收有效值） */
+  const storedRatioById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const mod of mods) {
+      const width = mod.coverWidth ?? 0;
+      const height = mod.coverHeight ?? 0;
+      if (width > 0 && height > 0) map.set(mod.id, width / height);
+    }
+    return map;
+  }, [mods]);
+
   /**
    * 每张卡的排版比例，**优先级：库内封面尺寸 → 实测比例 → 兜底 3/4**。
    *
    * 库内尺寸是第一顺位：它在数据到达时就已知，于是首帧就能排对版式。
    * 只用实测比例的话，首帧全是 3/4 ⇒ 图片陆续加载后整版重排，横屏为主时列数
    * 还会 5→4 再跳一次（2026-10-27 用户报的「骨架屏结束后卡片乱跳」）。
+   *
+   * 例外：实测值与库内值差得很远（封面换过、库内尺寸过期），以实测为准。
+   * 否则卡片会被锁在旧比例的框里，横图上下留黑边（2026-12-05 用户截图）。
    */
   const ratioFor = useCallback(
     (mod: SiteMod): number => {
-      const width = mod.coverWidth ?? 0;
-      const height = mod.coverHeight ?? 0;
-      if (width > 0 && height > 0) return width / height;
-      return ratios[mod.id] ?? MASONRY_DEFAULT_RATIO;
+      const stored = storedRatioById.get(mod.id);
+      const measured = ratios[mod.id];
+      if (stored && measured && Math.abs(Math.log(measured / stored)) > RATIO_TOLERANCE) {
+        return measured;
+      }
+      return stored ?? measured ?? MASONRY_DEFAULT_RATIO;
     },
-    [ratios],
-  );
-
-  /** 已有库内比例的行：实测回调不必再报（报了也改变不了排版，只会多余重渲染） */
-  const hasStoredRatio = useMemo(
-    () => new Set(mods.filter((mod) => (mod.coverWidth ?? 0) > 0 && (mod.coverHeight ?? 0) > 0).map((mod) => mod.id)),
-    [mods],
+    [ratios, storedRatioById],
   );
 
   /** 打包用的 (id, 比例) 列表；比例未知的按兜底 3/4 算（= 不算横屏） */
@@ -570,8 +586,12 @@ export function ModsInfiniteGrid({ character, direct = false, gameKey, initialMo
 
   const handleImageRatioChange = useCallback((modId: string, ratio: number) => {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
-    // 库内比例优先，实测值改变不了排版，只会多一次重渲染
-    if (hasStoredRatio.has(modId)) return;
+
+    // 库内比例与实测基本一致 → 不重排（这只可能多一次重渲染）；
+    // 差得很远说明库内尺寸是旧封面的，必须让实测值接管，否则卡片锁死在旧比例。
+    const stored = storedRatioById.get(modId);
+    if (stored && Math.abs(Math.log(ratio / stored)) <= RATIO_TOLERANCE) return;
+
     if (ratiosRef.current[modId] === ratio) return;
     pendingRatiosRef.current[modId] = ratio;
     if (ratioFlushTimerRef.current !== null) return;
@@ -583,7 +603,7 @@ export function ModsInfiniteGrid({ character, direct = false, gameKey, initialMo
       Object.assign(ratiosRef.current, pending);
       setRatios((prev) => ({ ...prev, ...pending }));
     }, 120);
-  }, [hasStoredRatio]);
+  }, [storedRatioById]);
 
   useEffect(
     () => () => {
@@ -637,9 +657,10 @@ export function ModsInfiniteGrid({ character, direct = false, gameKey, initialMo
         const img = el.querySelector("img");
         const id = el.dataset.modId;
         if (!id || !img || !img.naturalWidth || !img.naturalHeight) return;
-        // 库内比例优先（见 ratioFor），量到了也不写回去
-        if (hasStoredRatio.has(id)) return;
         const ratio = img.naturalWidth / img.naturalHeight;
+        // 与库内比例基本一致就不写回（见 ratioFor）；差得远 = 库内尺寸过期，以实测为准
+        const stored = storedRatioById.get(id);
+        if (stored && Math.abs(Math.log(ratio / stored)) <= RATIO_TOLERANCE) return;
         if (Number.isFinite(ratio) && ratio > 0) found[id] = ratio;
       });
       if (Object.keys(found).length === 0) return;
@@ -671,7 +692,7 @@ export function ModsInfiniteGrid({ character, direct = false, gameKey, initialMo
       root.removeEventListener("load", onLoad, true);
       clearTimeout(timer);
     };
-  }, [isMasonry, mods, hasStoredRatio]);
+  }, [isMasonry, mods, storedRatioById]);
 
   /**
    * 瀑布流摆放：横屏（宽高比 > 1.1）横跨两列，其余卡片进当前最矮的列。

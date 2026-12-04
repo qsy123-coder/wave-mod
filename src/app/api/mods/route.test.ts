@@ -136,10 +136,12 @@ describe("GET /api/mods —— 入参钳制", () => {
 });
 
 describe("GET /api/mods —— 缓存头", () => {
-  it("浏览型请求：public + s-maxage=1800 + stale-while-revalidate", async () => {
+  // `max-age=0` 是给浏览器的（每次回源校验），共享缓存只看 s-maxage。
+  // 没有它时部分浏览器会启发式缓存 JSON，导致后台改完数据访客端长时间不更新。
+  it("浏览型请求：public + max-age=0 + s-maxage=1800 + stale-while-revalidate", async () => {
     const response = await GET(request("page=1&pageSize=16&sort=hot"));
     expect(response.headers.get("Cache-Control")).toBe(
-      "public, s-maxage=1800, stale-while-revalidate=3600",
+      "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
     );
   });
 
@@ -147,7 +149,7 @@ describe("GET /api/mods —— 缓存头", () => {
   it("带 query 的请求：TTL 缩到 60 秒", async () => {
     const response = await GET(request("query=abc"));
     expect(response.headers.get("Cache-Control")).toBe(
-      "public, s-maxage=60, stale-while-revalidate=3600",
+      "public, max-age=0, s-maxage=60, stale-while-revalidate=3600",
     );
   });
 
