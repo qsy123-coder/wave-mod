@@ -51,18 +51,18 @@ export function ProfileModMiniCard({
         <p className={`mt-0.5 line-clamp-1 font-bold text-black ${large ? "text-[11px]" : "text-[10px]"}`}>
           {mod.character}
         </p>
-        <div className={`mt-1.5 flex items-center gap-3 font-black text-black ${large ? "text-[10px]" : "text-[9px]"}`}>
-          <span className="inline-flex items-center gap-1">
-            <Download className="size-3" />
-            {compact(mod.downloads)}
-          </span>
-          <AdminOnly>
+        <AdminOnly>
+          <div className={`mt-1.5 flex items-center gap-3 font-black text-black ${large ? "text-[10px]" : "text-[9px]"}`}>
+            <span className="inline-flex items-center gap-1">
+              <Download className="size-3" />
+              {compact(mod.downloads)}
+            </span>
             <span className="inline-flex items-center gap-1">
               <Heart className="size-3" />
               {compact(mod.favorites)}
             </span>
-          </AdminOnly>
-        </div>
+          </div>
+        </AdminOnly>
       </div>
     </Link>
   );

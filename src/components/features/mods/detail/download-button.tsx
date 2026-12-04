@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Copy, Download, LoaderCircle, X } from "lucide-react";
 import Image from "next/image";
 
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { copyToClipboard, copyToClipboardSync } from "@/lib/clipboard";
 import { driveCopyTip, driveMobileTip } from "@/lib/cloud-drive";
 import { reportDriveClick } from "@/lib/drive-stats/client";
@@ -48,6 +49,8 @@ export function DownloadButton({
   activeVariant: controlledVariant,
   onVariantChange,
 }: DownloadButtonProps) {
+  // 按钮上的下载量只对后台登录的那台机器显示
+  const showCounts = useAdminViewer();
   const [isPending, setIsPending] = useState(false);
   /**
    * 最近一次「复制网盘链接」的结果。桌面与手机是两条路，文案也分两套：
@@ -480,7 +483,7 @@ export function DownloadButton({
           className={`inline-flex w-full items-center justify-center gap-2 border-4 border-black bg-[#FFD93D] font-black uppercase text-black shadow-[4px_4px_0px_0px_#000] transition hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${compact ? "h-11 px-3 text-[11px] tracking-[0.12em]" : "h-14 px-5 text-sm tracking-[0.16em]"}`}
         >
           {isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
-          {isPending ? "跳转中" : compact ? "直链下载" : `直链下载 ZIP · ${downloadCount}`}
+          {isPending ? "跳转中" : compact || !showCounts ? "直链下载" : `直链下载 ZIP · ${downloadCount}`}
         </button>
       ) : null}
 

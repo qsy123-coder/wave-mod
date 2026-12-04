@@ -174,7 +174,7 @@ export function ModDetailDrawer({
     downloads: mod?.downloads ?? 0,
   });
 
-  // 浏览 / 收藏量只对后台登录的那台机器显示；访客只看到下载量（计数与排序都不受影响）
+  // 浏览 / 收藏 / 下载量只对后台登录的那台机器显示（计数与排序都不受影响）
   const showCounts = useAdminViewer();
 
   /**
@@ -392,12 +392,14 @@ export function ModDetailDrawer({
                   <p className="text-[9px] font-black uppercase tracking-[0.14em] text-black/55">游戏版本</p>
                   <p className="text-[13px] font-black leading-tight">{mod.gameVersion || "未标注"}</p>
                 </div>
-                <div
-                  data-slot="drawer-stats"
-                  className="flex min-w-[132px] flex-1 items-center justify-center border-[3px] border-black bg-white px-2 py-1 text-center text-[10px] font-black leading-4 text-black shadow-[3px_3px_0px_0px_#000]"
-                >
-                  {showCounts ? `${counts.views} 次浏览 · ${displayDownloads} 次下载` : `${displayDownloads} 次下载`}
-                </div>
+                {showCounts ? (
+                  <div
+                    data-slot="drawer-stats"
+                    className="flex min-w-[132px] flex-1 items-center justify-center border-[3px] border-black bg-white px-2 py-1 text-center text-[10px] font-black leading-4 text-black shadow-[3px_3px_0px_0px_#000]"
+                  >
+                    {counts.views} 次浏览 · {displayDownloads} 次下载
+                  </div>
+                ) : null}
               </div>
 
               {/* ── 预览画廊：横图铺满 / 竖图限高居中，画框始终满宽 ── */}

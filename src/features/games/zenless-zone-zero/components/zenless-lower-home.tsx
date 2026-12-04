@@ -406,9 +406,11 @@ function ZenlessPopularCategories({ game, categories: catsOverride }: { game: Ga
               <span className="block truncate text-[10px] font-black leading-tight">
                 {category.name}
               </span>
-              <span className="block text-[8px] font-bold text-black/55">
-                {category.count} resources
-              </span>
+              {category.count ? (
+                <span className="block text-[8px] font-bold text-black/55">
+                  {category.count} resources
+                </span>
+              ) : null}
             </span>
           </Link>
         ))}
@@ -467,9 +469,11 @@ function ZenlessCreatorsBar({ creators: cOverride }: { creators?: LowerHomeCreat
               <p className="text-[10px] font-black leading-none">
                 {creator.name}
               </p>
-              <p className="mt-0.5 text-[8px] font-bold text-black/52">
-                {creator.followers} Followers
-              </p>
+              {creator.followers ? (
+                <p className="mt-0.5 text-[8px] font-bold text-black/52">
+                  {creator.followers} Followers
+                </p>
+              ) : null}
             </div>
           </div>
         ))}

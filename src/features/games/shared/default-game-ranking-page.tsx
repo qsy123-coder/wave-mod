@@ -162,7 +162,8 @@ function StatsCloud({ game, characters }: { game: GameConfig; characters: Return
           <div className="mt-4 flex flex-wrap gap-2">
             {characters.map((item, index) => (
               <Link key={item.character} href={`${game.nav.mods}?character=${encodeURIComponent(item.character)}&sort=hot`} className="border-4 border-black bg-white px-3 py-2 text-xs font-black text-black shadow-[4px_4px_0px_0px_#000] transition hover:-translate-y-0.5">
-                NO.{index + 1} {item.character} · {item.downloads} 下载
+                NO.{index + 1} {item.character}
+                <AdminOnly> · {item.downloads} 下载</AdminOnly>
               </Link>
             ))}
           </div>
@@ -201,7 +202,7 @@ export async function DefaultGameRankingPage({ game }: { game: GameConfig }) {
       <RankingPodium game={game} mods={hotMods} />
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <RankingList game={game} icon={<Download className="size-4" />} mods={downloadMods} title="下载榜" valueLabel="下载" valueOf={(mod) => String(mod.downloads)} />
+        <RankingList game={game} icon={<Download className="size-4" />} mods={downloadMods} title="下载榜" valueLabel="下载" valueOf={(mod) => String(mod.downloads)} valueAdminOnly />
         <RankingList game={game} icon={<Heart className="size-4" />} mods={favoriteMods} title="收藏榜" valueLabel="收藏" valueOf={(mod) => String(mod.favorites)} valueAdminOnly />
       </section>
 

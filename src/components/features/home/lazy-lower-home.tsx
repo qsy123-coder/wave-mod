@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Grid3X3, Star, Users, Zap } from "lucide-react";
 
 import { getDefaultGame } from "@/config/games";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { getCharacterImagePath } from "@/lib/constants/character-images";
 import type { SiteMod, TopCreator } from "@/lib/mods";
 import { ZenlessHeroStage } from "@/features/games/zenless-zone-zero/components/zenless-hero-stage";
@@ -73,6 +74,8 @@ export function LazyHomeLower() {
   const ref = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<LowerHomeData | null>(null);
   const [failed, setFailed] = useState(false);
+  // 热门分类里的 mod 条数只对后台登录的那台机器显示
+  const showCounts = useAdminViewer();
 
   // 主站首页 entry：固定 default game + 导航覆盖
   const game = useMemo(() => {
@@ -137,12 +140,13 @@ export function LazyHomeLower() {
   const categories = resolved.characters.slice(0, 6).map((name) => {
     const count = resolved.characterCounts[name] ?? 0;
     const avatar = getCharacterImagePath(name);
-    return { avatar, name: `${name}外观`, query: name, count: `${count}` };
+    return { avatar, name: `${name}外观`, query: name, count: showCounts ? `${count}` : "" };
   });
 
   const creators = resolved.topCreators.map((c) => ({
     name: c.displayName,
-    followers: `${Math.max(1, c.totalDownloads / 1000).toFixed(1)}K`,
+    // 这一列的本质是下载总量（÷1000），同样只给后台登录的那台机器看
+    followers: showCounts ? `${Math.max(1, c.totalDownloads / 1000).toFixed(1)}K` : "",
   }));
 
   const displayMods = resolved.characters.slice(0, 4).map((name) => ({

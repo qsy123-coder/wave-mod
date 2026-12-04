@@ -10,6 +10,7 @@ import { columnOptionsForWidth, defaultColumnsForWidth, type MasonryColumns } fr
 import { useDebouncedValue } from "@/components/features/mods/list/use-debounced-value";
 import { useNavigationLoading } from "@/components/layout/navigation-loading-context";
 import { useSitePreferences } from "@/components/layout/site-preferences-provider";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import type { ModSort, ModsPage } from "@/lib/mods";
 import { modsListingKey, type ModsFilters } from "@/lib/mods-domain/filter-params";
 import { parseModQuery } from "@/lib/mods-domain/sorting";
@@ -187,6 +188,8 @@ export function ModsToolbar({
   // `/` 快捷键要用；输入框本身不依赖它做任何事
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(initialQuery);
+  // 「共 N 个资源」只对后台登录的那台机器显示；筛选逻辑不变
+  const showCounts = useAdminViewer();
 
   /**
    * 选择器的**选项**与**高亮**都按当前屏幕宽度算。
@@ -992,7 +995,7 @@ export function ModsToolbar({
           <span className="text-[10px] font-black uppercase tracking-[0.14em] text-black/60">筛选：</span>
           {/* 计数不是筛选条件，取消没有意义 —— 这张卡不挂叉。
               五个筛选全在服务端做，所以这里就是**全库符合条件**的真总数。 */}
-          {modCount !== undefined ? (
+          {modCount !== undefined && showCounts ? (
             <FilterChip className="bg-[var(--neo-secondary)]">共 {modCount} 个资源</FilterChip>
           ) : null}
           {localCharacter ? (

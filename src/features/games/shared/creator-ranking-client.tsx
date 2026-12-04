@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Download, Medal, Package } from "lucide-react";
 
 import type { GameConfig } from "@/config/games";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import type { TopCreator } from "@/lib/mods";
 
 type SortMode = "downloads" | "mods";
@@ -35,6 +36,8 @@ export function CreatorRankingClient({
   game: GameConfig;
 }) {
   const [sortMode, setSortMode] = useState<SortMode>("downloads");
+  // 下载量只对后台登录的那台机器显示；排序维度不变
+  const showCounts = useAdminViewer();
   const sorted = sortCreators(creators, sortMode);
 
   return (
@@ -115,9 +118,11 @@ export function CreatorRankingClient({
                 <p className="mt-0.5 text-xs font-bold text-black/60">
                   {creator.modCount} 个资源
                 </p>
-                <p className="mt-0.5 text-sm font-black">
-                  {formatValue(sortMode, creator)}
-                </p>
+                {sortMode === "mods" || showCounts ? (
+                  <p className="mt-0.5 text-sm font-black">
+                    {formatValue(sortMode, creator)}
+                  </p>
+                ) : null}
               </div>
             </Link>
           );
@@ -159,9 +164,11 @@ export function CreatorRankingClient({
               <span className="text-xs font-bold text-black/60">
                 {creator.modCount} 资源
               </span>
-              <span className="text-sm font-black">
-                {formatValue(sortMode, creator)}
-              </span>
+              {sortMode === "mods" || showCounts ? (
+                <span className="text-sm font-black">
+                  {formatValue(sortMode, creator)}
+                </span>
+              ) : null}
             </Link>
           ))}
         </div>

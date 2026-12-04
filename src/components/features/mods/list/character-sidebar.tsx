@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
+import { useAdminViewer } from "@/lib/admin/use-admin-viewer";
 import { getAllCategoryImagePath, getCharacterImagePath } from "@/lib/constants/character-images";
 import { isCurrentNavigationUrl, isPlainLeftClick } from "@/lib/navigation-url";
 import { useNavigationLoading } from "@/components/layout/navigation-loading-context";
@@ -109,6 +110,8 @@ export function CharacterSidebar({
   pickerOpen,
   onOpenPicker,
 }: CharacterSidebarProps) {
+  // 侧栏里的分类条数只对后台登录的那台机器显示（筛选与排序照旧按这些数在服务端算）
+  const showCounts = useAdminViewer();
   // 筛选条件直接来自 URL（mods-url-driven.tsx）：URL 一变，侧边栏高亮、筛选条、
   // 网格的 queryKey 全都跟着变，所以筛选本身不需要任何本地状态，也不用手工起进度条
   // （顶部进度条由网格的取数状态驱动，见 mods-page-client 的 handleStatusChange）。
@@ -219,7 +222,7 @@ export function CharacterSidebar({
             className="size-8 shrink-0 rounded-full border-2 border-black object-cover"
           />
           {allLabel}
-          <span className="ml-1 text-[9px] opacity-50">{allCount}</span>
+          {showCounts ? <span className="ml-1 text-[9px] opacity-50">{allCount}</span> : null}
         </Link>
 
         {/* 特殊分类 */}
@@ -252,7 +255,7 @@ export function CharacterSidebar({
                 />
               ) : null}
               {item.label}
-              <span className="ml-1 text-[9px] opacity-50">{item.count}</span>
+              {showCounts ? <span className="ml-1 text-[9px] opacity-50">{item.count}</span> : null}
             </Link>
           );
         })}
@@ -291,7 +294,7 @@ export function CharacterSidebar({
                   />
                 ) : null}
                 {item.label}
-                <span className="ml-1 text-[9px] opacity-50">{item.count}</span>
+                {showCounts ? <span className="ml-1 text-[9px] opacity-50">{item.count}</span> : null}
               </Link>
             );
           })}
