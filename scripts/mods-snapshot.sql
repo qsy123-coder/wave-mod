@@ -20,7 +20,14 @@
 
 select json_agg(row_to_json(t) order by t.created_at desc) from (
   select id, title, character, version, game_version, game_key, description,
-         images, cover_width, cover_height, video_url, download_url, downloads_count, drive_links, variant_images, nsfw,
+         images,
+         -- 与 publicModColumns 同一口径：封面换过（cover_source 指向旧图）时
+         -- 不返回旧尺寸，避免快照兜底路径也把横图套进竖框。
+         case when cover_source is null or cover_source is not distinct from images[1]
+              then cover_width else null end as cover_width,
+         case when cover_source is null or cover_source is not distinct from images[1]
+              then cover_height else null end as cover_height,
+         video_url, download_url, downloads_count, drive_links, variant_images, nsfw,
          mod_author_url, views, favorites_count, likes_count, comments_count,
          rating_count, rating_average, is_published, is_featured, featured_order, created_at
   -- ⚠️ 必须写 public.：经 pgbouncer 连接时 search_path 可能是空的

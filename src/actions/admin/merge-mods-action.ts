@@ -114,6 +114,13 @@ export async function mergeModsAction(input: unknown): Promise<MergeModsResult> 
 
     const sourceIds = ordered.slice(1).map((row) => row.id);
     const nsfw = ordered.some((row) => row.nsfw);
+    // 封面真的换了（主卡原本没图、退到别的卡）才清掉旧尺寸；
+    // 否则保留库内尺寸，首帧排版不用重算。
+    const coverChanged =
+      merged.images.join("\u0000") !== (ordered[0].images ?? []).filter(Boolean).join("\u0000");
+    const coverResetSql = coverChanged
+      ? ", cover_width = null, cover_height = null, cover_source = null"
+      : "";
 
     await withTransaction(async (client) => {
       await client.query(
@@ -122,7 +129,7 @@ export async function mergeModsAction(input: unknown): Promise<MergeModsResult> 
                 drive_links = $3::jsonb,
                 variant_images = $4::jsonb,
                 nsfw = $5,
-                updated_at = now()
+                updated_at = now()${coverResetSql}
           where id = $1`,
         [baseId, merged.images, JSON.stringify(merged.driveLinks), JSON.stringify(merged.variantImages), nsfw],
       );

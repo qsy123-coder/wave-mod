@@ -148,9 +148,16 @@ export async function setModImagesAction(input: unknown): Promise<ReplaceModImag
         [JSON.stringify(variantImages), modId],
       );
     } else {
-      // 封面换了：cover_source 置空，下次 cover-size 同步会按新图重算宽高
+      // 封面换了：旧的宽高立刻作废。留着它们会让瀑布流继续按旧图比例排版，
+      // 横图被套进竖框、上下留黑边（见 publicModColumns 的 cover_source 判断）。
       await execute(
-        "update public.mods set images = $1::text[], cover_source = null, updated_at = now() where id = $2",
+        `update public.mods
+            set images = $1::text[],
+                cover_width = null,
+                cover_height = null,
+                cover_source = null,
+                updated_at = now()
+          where id = $2`,
         [images, modId],
       );
     }

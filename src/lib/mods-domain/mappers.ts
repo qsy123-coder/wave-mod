@@ -22,8 +22,20 @@ export const publicModColumns = `
   game_key,
   description,
   images,
-  cover_width,
-  cover_height,
+  -- 封面尺寸只在「测的就是当前封面」时才可信。
+  -- 换过封面后 cover_source 会指向旧图，而 cover_width/height 还是旧图的；
+  -- 瀑布流拿它排版就会给横图套上竖框，上下留出黑边（2026-12-05 用户截图）。
+  -- 这里直接返回 null，让前端退回「图片加载后实测比例」。
+  case
+    when cover_source is null or cover_source is not distinct from images[1]
+      then cover_width
+    else null
+  end as cover_width,
+  case
+    when cover_source is null or cover_source is not distinct from images[1]
+      then cover_height
+    else null
+  end as cover_height,
   video_url,
   download_url,
   downloads_count,

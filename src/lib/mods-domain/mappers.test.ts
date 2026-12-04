@@ -74,6 +74,15 @@ describe("publicModColumns 列清单", () => {
       expect(detailCols.has(col)).toBe(true);
     }
   });
+
+  // 封面换过（cover_source 指向旧图）时，旧尺寸必须作废。
+  // 否则瀑布流会拿旧图的宽高比排版：横图被套进竖框，上下留黑边
+  // （2026-12-05 用户截图：睡衣兔女郎/旖夜咏奏等横版封面）。
+  it("封面尺寸只在 cover_source 与当前封面一致时返回", () => {
+    expect(publicModColumns).toContain("cover_source is not distinct from images[1]");
+    expect(publicModColumns).toContain("as cover_width");
+    expect(publicModColumns).toContain("as cover_height");
+  });
 });
 
 describe("mapMod 的安装说明回填", () => {
