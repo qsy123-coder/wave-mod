@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from "@/lib/admin/session";
 import { buildDriveStats } from "@/lib/drive-stats/aggregate";
 import { readDrivePlatforms } from "@/lib/drive-stats/store";
 import type {
@@ -409,7 +410,11 @@ export default async function VisitsPage({ searchParams }: PageProps) {
   const key = typeof rawKey === "string" ? rawKey : "";
 
   const jar = await cookies();
-  const authed = verifyVisitsCookieNow(token, jar.get(VISITS_COOKIE)?.value);
+  const visitsAuthed = verifyVisitsCookieNow(token, jar.get(VISITS_COOKIE)?.value);
+  // 后台登录态也放行：站长本来就已经能看后台，「再单独记一个 30 天的统计口令」
+  // 只会让统计页在口令过期后莫名其妙 404。匿名访客仍然 404。
+  const adminAuthed = await verifyAdminSessionToken(jar.get(ADMIN_SESSION_COOKIE)?.value);
+  const authed = visitsAuthed || adminAuthed;
 
   if (!authed) {
     // 带密钥来的交给 /visits/unlock 发凭证（Server Component 不能写 cookie）
