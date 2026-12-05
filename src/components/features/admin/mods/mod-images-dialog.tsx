@@ -2,7 +2,15 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ImageOff, ImagePlus, LoaderCircle, Sparkles, Trash2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageOff,
+  ImagePlus,
+  LoaderCircle,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { setModImagesAction } from "@/actions/admin/mod-image-actions";
@@ -27,7 +35,7 @@ import type { AdminMod } from "@/lib/mods";
  * - 主图 `images`（第 0 张就是封面）；
  * - 多变体合并卡的每个变体 `variant_images[label]`。
  *
- * 每组都可以打码、上移/下移、删除、追加上传；打码结果按原下标写回，
+ * 每组都可以打码、前移/后移、删除、追加上传；打码结果按原下标写回，
  * 排序/删除/追加统一走 `setModImagesAction`（整组替换，服务端校验 COS 地址）。
  */
 
@@ -53,14 +61,6 @@ function variantGroupsOf(mod: AdminMod): { label: string; images: string[] }[] {
   return Object.entries(mod.variantImages ?? {})
     .map(([label, images]) => ({ label, images: images ?? [] }))
     .filter((group) => group.images.length > 0);
-}
-
-function fileNameOf(url: string): string {
-  try {
-    return decodeURIComponent(url.split("?")[0]?.split("/").pop() || "") || url;
-  } catch {
-    return url;
-  }
 }
 
 function mainKey(index: number): string {
@@ -193,57 +193,60 @@ export function ModImagesDialog({
 
   return (
     <Dialog open={Boolean(mod)} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[86vh] max-w-4xl overflow-y-auto border-4 border-black bg-[var(--neo-panel)] p-5 text-black">
-        <DialogHeader>
+      <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-6xl overflow-y-auto border-4 border-black bg-[var(--neo-panel)] p-0 text-black">
+        <DialogHeader className="sticky top-0 z-20 border-b-4 border-black bg-[var(--neo-panel)] px-5 py-4">
           <DialogTitle className="text-xl font-black">预览图管理</DialogTitle>
-          <DialogDescription className="text-sm font-bold text-black/70">
+          <DialogDescription className="text-xs font-bold text-black/65">
             {mod ? `${mod.character} · ${mod.title}` : ""}
-            {total > 0 ? ` ｜ 共 ${total} 张，可分别打码、排序、删除或追加。` : ""}
+            {total > 0 ? ` ｜ 共 ${total} 张` : ""}
           </DialogDescription>
         </DialogHeader>
 
-        {total === 0 ? (
-          <div className="flex flex-col items-center gap-3 border-4 border-black bg-white py-12 text-sm font-black text-black/60">
-            <ImageOff className="size-8" />
-            这条 MOD 没有可编辑的预览图
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <ImageGroup
-              title="主图 · images"
-              hint="第 1 张就是列表封面"
-              images={images}
-              variant={undefined}
-              loadingKey={loadingKey}
-              busyKey={busyKey}
-              isFirstCover
-              onCensor={(index) => onCensor(index)}
-              onMove={(index, delta) => void handleMove(images, index, delta)}
-              onDelete={(index) => void handleDelete(images, index)}
-              onUpload={(files) => void handleUpload(images, files)}
-            />
-
-            {variantGroups.map((group) => (
+        <div className="flex flex-col gap-4 px-5 py-4">
+          {total === 0 ? (
+            <div className="flex flex-col items-center gap-3 border-4 border-black bg-white py-14 text-sm font-black text-black/60">
+              <ImageOff className="size-8" />
+              这条 MOD 没有可编辑的预览图
+            </div>
+          ) : (
+            <>
               <ImageGroup
-                key={group.label}
-                title={`变体 · ${group.label}`}
-                hint="该版本自己的预览图"
-                images={group.images}
-                variant={group.label}
+                title="主图"
+                hint="第 1 张是列表封面"
+                images={images}
+                variant={undefined}
                 loadingKey={loadingKey}
                 busyKey={busyKey}
-                onCensor={(index) => onCensor(index, group.label)}
-                onMove={(index, delta) => void handleMove(group.images, index, delta, group.label)}
-                onDelete={(index) => void handleDelete(group.images, index, group.label)}
-                onUpload={(files) => void handleUpload(group.images, files, group.label)}
+                isFirstCover
+                onCensor={(index) => onCensor(index)}
+                onMove={(index, delta) => void handleMove(images, index, delta)}
+                onDelete={(index) => void handleDelete(images, index)}
+                onUpload={(files) => void handleUpload(images, files)}
               />
-            ))}
-          </div>
-        )}
 
-        <DialogFooter className="sticky bottom-0 -mx-5 mt-1 border-t-4 border-black bg-[var(--neo-panel)] px-5 py-3">
-          <p className="mr-auto text-xs font-black text-black/60">
-            每条 MOD 最多 20 张；只允许 COS 图片地址。
+              {variantGroups.map((group) => (
+                <ImageGroup
+                  key={group.label}
+                  title={group.label}
+                  hint="该版本自己的预览图"
+                  badge="变体"
+                  images={group.images}
+                  variant={group.label}
+                  loadingKey={loadingKey}
+                  busyKey={busyKey}
+                  onCensor={(index) => onCensor(index, group.label)}
+                  onMove={(index, delta) => void handleMove(group.images, index, delta, group.label)}
+                  onDelete={(index) => void handleDelete(group.images, index, group.label)}
+                  onUpload={(files) => void handleUpload(group.images, files, group.label)}
+                />
+              ))}
+            </>
+          )}
+        </div>
+
+        <DialogFooter className="sticky bottom-0 z-20 border-t-4 border-black bg-[var(--neo-panel)] px-5 py-3">
+          <p className="mr-auto text-[11px] font-black text-black/55">
+            最多 20 张 · 仅支持腾讯云 COS 图片
           </p>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             关闭
@@ -257,6 +260,7 @@ export function ModImagesDialog({
 function ImageGroup({
   title,
   hint,
+  badge,
   images,
   variant,
   loadingKey,
@@ -269,6 +273,7 @@ function ImageGroup({
 }: {
   title: string;
   hint: string;
+  badge?: string;
   images: string[];
   variant: string | undefined;
   loadingKey: string | null;
@@ -282,15 +287,18 @@ function ImageGroup({
   const uploading = busyKey === operationKey(variant, "upload");
 
   return (
-    <div className="flex flex-col gap-2 border-4 border-black bg-white p-3 shadow-[4px_4px_0_0_#000]">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="border-l-4 border-black pl-2 text-xs font-black uppercase tracking-[0.14em] text-black/70">
-          {title}
-        </span>
+    <section className="border-4 border-black bg-white shadow-[4px_4px_0_0_#000]">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b-2 border-black/15 px-3 py-2">
+        <span className="text-xs font-black uppercase tracking-[0.14em]">{title}</span>
+        {badge ? (
+          <span className="border-2 border-black bg-[var(--neo-secondary)] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.12em]">
+            {badge}
+          </span>
+        ) : null}
         <span className="text-[10px] font-bold text-black/45">{hint}</span>
         <span className="ml-auto text-[10px] font-black text-black/55">{images.length} 张</span>
         <label
-          className={`inline-flex cursor-pointer items-center gap-1 border-[3px] border-black bg-[#7de2d1] px-2 py-1 text-[10px] font-black uppercase tracking-[0.12em] shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 ${
+          className={`inline-flex cursor-pointer items-center gap-1 border-2 border-black bg-[#7de2d1] px-2 py-1 text-[10px] font-black uppercase tracking-[0.12em] shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 ${
             uploading || busyKey !== null ? "pointer-events-none opacity-50" : ""
           }`}
         >
@@ -309,14 +317,14 @@ function ImageGroup({
             }}
           />
         </label>
-      </div>
+      </header>
 
       {images.length === 0 ? (
-        <p className="py-3 text-xs font-bold text-black/50">
+        <p className="px-3 py-6 text-center text-xs font-bold text-black/50">
           该变体没有独立图片，前台会回退到主图。
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
           {images.map((url, index) => {
             const censorBusy = loadingKey === (variant ? variantKey(variant, index) : mainKey(index));
             const busy =
@@ -344,7 +352,7 @@ function ImageGroup({
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -376,8 +384,8 @@ function ImageTile({
   onDelete: () => void;
 }) {
   return (
-    <div className="border-4 border-black bg-[#fff8ef] p-2 shadow-[4px_4px_0_0_#000]">
-      <div className="relative aspect-[4/3] overflow-hidden border-2 border-black bg-white">
+    <div className="relative min-w-0 overflow-hidden border-2 border-black bg-[#fff8ef] shadow-[3px_3px_0_0_#000]">
+      <div className="relative aspect-[4/3] overflow-hidden border-b-2 border-black bg-black">
         {/* 预览图可能来自 COS / OSS / 占位图，next/image 的 remotePatterns 覆盖不全，
             这里用原生 img 展示，不做优化 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -388,40 +396,37 @@ function ImageTile({
           decoding="async"
           className="h-full w-full object-cover"
         />
-        <span className="absolute left-1 top-1 border-2 border-black bg-[#ffd84f] px-1.5 py-0.5 text-[10px] font-black uppercase tracking-[0.12em]">
+        <span className="absolute left-1.5 top-1.5 border-2 border-black bg-[#ffd84f] px-1.5 py-0.5 text-[10px] font-black uppercase tracking-[0.1em] shadow-[1px_1px_0_0_#000]">
           {isCover ? "封面" : `图 ${index + 1}`}
         </span>
+        <IconButton
+          title={canDelete ? "删除这张" : "主图至少保留一张"}
+          disabled={disabled || busy || !canDelete}
+          onClick={onDelete}
+          danger
+          className="absolute right-1.5 top-1.5"
+        >
+          <Trash2 className="size-3" />
+        </IconButton>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-1">
-        <span className="min-w-0 truncate text-[10px] font-bold text-black/55" title={url}>
-          {fileNameOf(url)}
-        </span>
-        <div className="flex shrink-0 items-center gap-1">
-          <IconButton title="前移" disabled={disabled || busy || !canMoveLeft} onClick={onMoveLeft}>
-            <ArrowLeft className="size-3.5" />
-          </IconButton>
-          <IconButton title="后移" disabled={disabled || busy || !canMoveRight} onClick={onMoveRight}>
-            <ArrowRight className="size-3.5" />
-          </IconButton>
-          <IconButton
-            title={canDelete ? "删除这张" : "主图至少保留一张"}
-            disabled={disabled || busy || !canDelete}
-            onClick={onDelete}
-            danger
-          >
-            <Trash2 className="size-3.5" />
-          </IconButton>
-          <Button
-            type="button"
-            size="sm"
-            disabled={disabled || busy}
-            title={isCosStorageUrl(url) ? "给这张图打码" : "这张不是 COS 图，无法打码"}
-            onClick={onCensor}
-          >
-            <Sparkles className="size-3.5" />
-            {busy ? "处理中…" : "打码"}
-          </Button>
-        </div>
+
+      <div className="flex items-center gap-1 p-1.5">
+        <IconButton title="前移" disabled={disabled || busy || !canMoveLeft} onClick={onMoveLeft}>
+          <ChevronLeft className="size-3.5" />
+        </IconButton>
+        <IconButton title="后移" disabled={disabled || busy || !canMoveRight} onClick={onMoveRight}>
+          <ChevronRight className="size-3.5" />
+        </IconButton>
+        <button
+          type="button"
+          disabled={disabled || busy}
+          title={isCosStorageUrl(url) ? "给这张图打码" : "这张不是 COS 图，无法打码"}
+          onClick={onCensor}
+          className="ml-auto inline-flex h-7 items-center gap-1 border-2 border-black bg-white px-2 text-[10px] font-black uppercase tracking-[0.08em] shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? <LoaderCircle className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+          打码
+        </button>
       </div>
     </div>
   );
@@ -432,12 +437,14 @@ function IconButton({
   disabled,
   onClick,
   danger = false,
+  className = "",
   children,
 }: {
   title: string;
   disabled: boolean;
   onClick: () => void;
   danger?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -449,7 +456,7 @@ function IconButton({
       onClick={onClick}
       className={`flex size-7 items-center justify-center border-2 border-black shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-30 ${
         danger ? "bg-[#ffb5c3]" : "bg-white"
-      }`}
+      } ${className}`}
     >
       {children}
     </button>
