@@ -193,7 +193,9 @@ export function ModImagesDialog({
 
   return (
     <Dialog open={Boolean(mod)} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-6xl overflow-y-auto border-4 border-black bg-[var(--neo-panel)] p-0 text-black">
+      {/* DialogContent 自带 `sm:max-w-sm`，必须用同断点的 `sm:max-w-6xl` 覆盖，
+          否则弹窗会被锁在 384px —— 缩略图与按钮全部挤成一团（2026-12-06 用户截图）。 */}
+      <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-none border-4 border-black bg-[var(--neo-panel)] p-0 text-black sm:max-w-6xl">
         <DialogHeader className="sticky top-0 z-20 border-b-4 border-black bg-[var(--neo-panel)] px-5 py-4">
           <DialogTitle className="text-xl font-black">预览图管理</DialogTitle>
           <DialogDescription className="text-xs font-bold text-black/65">
@@ -244,7 +246,7 @@ export function ModImagesDialog({
           )}
         </div>
 
-        <DialogFooter className="sticky bottom-0 z-20 border-t-4 border-black bg-[var(--neo-panel)] px-5 py-3">
+        <DialogFooter className="sticky bottom-0 z-20 mx-0 mb-0 flex flex-row items-center gap-3 rounded-none border-t-4 border-black bg-[var(--neo-panel)] px-5 py-3">
           <p className="mr-auto text-[11px] font-black text-black/55">
             最多 20 张 · 仅支持腾讯云 COS 图片
           </p>
@@ -422,7 +424,7 @@ function ImageTile({
           disabled={disabled || busy}
           title={isCosStorageUrl(url) ? "给这张图打码" : "这张不是 COS 图，无法打码"}
           onClick={onCensor}
-          className="ml-auto inline-flex h-7 items-center gap-1 border-2 border-black bg-white px-2 text-[10px] font-black uppercase tracking-[0.08em] shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+          className="ml-auto inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap border-2 border-black bg-white px-2 text-[10px] font-black uppercase tracking-[0.08em] shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? <LoaderCircle className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
           打码
