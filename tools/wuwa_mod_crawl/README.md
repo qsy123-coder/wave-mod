@@ -80,7 +80,7 @@
 | 需要浏览器 | ❌ 纯 HTTP | ✅ 每次都要 | ❌ 纯 HTTP | ✅ | ❌ 纯 HTTP | ❌ 纯 HTTP |
 | 需要登录凭据 | ❌ API key | ❌ | ❌ API key | ❌ | ✅ **`session_id`**（仅为了预览图不糊，见下） | ❌ 匿名 |
 | 首尔服务器 | ✅ 可用 | ✅ 可用 | ✅ 可用（走 API） | ❌ 403 | ✅ 可用（走 API） | ✅ 可用 |
-| 能拿到下载链接 | ✅ 夸克直链 | ✅ 帖内 base64 解码 | ✅ 站内下载 | ✅ 站内下载 | ❌ **拿不到**（见下） | ❌ **拿不到**（付费帖） |
+| 能拿到下载链接 | ✅ 夸克 / MEGA 直链 | ✅ 帖内 base64 解码 | ✅ 站内下载 | ✅ 站内下载 | ❌ **拿不到**（见下） | ❌ **拿不到**（付费帖） |
 
 **多来源目录结构**（各站字段不同，互不干扰）：
 
@@ -90,7 +90,7 @@ A_每日更新/_Mod每日汇总/
 ├─ 可可站/
 │   ├─ W-2026.10.10.html     ← ★ 表格：缩略图+标题，双击浏览器打开
 │   ├─ index.html            ← ★ 最近 200 条，同上
-│   ├─ W-2026.10.10.csv      ← 含 夸克链接/提取码/解压码
+│   ├─ W-2026.10.10.csv      ← 含 夸克链接/MEGA链接/提取码/解压码
 │   ├─ all_mods.csv
 │   └─ images/17408.webp     ← 预览图（发现时即下载，长期可用）
 └─ arca.live/
@@ -104,7 +104,7 @@ A_每日更新/_Mod每日汇总/
 ### 看图用 HTML 表格（推荐日常使用）
 
 CSV 里图片只是路径，看不到图。**要浏览就双击 `index.html`**（用浏览器打开）：
-每行一张缩略图 + 标题，**点图看原图、点标题去原帖**，夸克链接是可点按钮。
+每行一张缩略图 + 标题，**点图看原图、点标题去原帖**，网盘链接（夸克 / MEGA）是可点按钮。
 
 - 缩略图尺寸**按来源配置**（`GALLERY_SPEC["thumb_size"]`）：可可站 150×210 竖版、arca.live 150×150 方形
 - 用 `object-fit: contain` **完整显示，不裁切**
@@ -118,7 +118,7 @@ CSV 里图片只是路径，看不到图。**要浏览就双击 `index.html`**�
 
 页面顶部有 **「网盘链接汇总」** 折叠区：
 
-- 框内是纯文本，一行一条：`https://pan.quark.cn/s/xxxx  提取码:keke`
+- 框内是纯文本，一行一条：`https://pan.quark.cn/s/xxxx  提取码:keke`（MEGA 行就是完整链接，key 在 `#` 后面）
 - 点「一键复制全部」直接进剪贴板；或手动点框内 `Ctrl+A` `Ctrl+C`
 - 另外还落一份独立文件 **`网盘链接.txt`**（全量，不限条数），打开全选复制即可
 
@@ -152,7 +152,8 @@ CSV 里图片只是路径，看不到图。**要浏览就双击 `index.html`**�
 | 日期 | 站点发布日期（站点时区为 UTC） |
 | **来源** | 站点名（如「可可站」），多站合并时用于溯源 |
 | mod名称 | Mod 标题 |
-| **夸克链接** | `https://pan.quark.cn/s/...` |
+| **夸克链接** | `https://pan.quark.cn/s/...`（没有该网盘时为空） |
+| **MEGA链接** | `https://mega.nz/file/<id>#<key>`（2026-12-05 起站点有整批只挂 MEGA 链接；没有时为空） |
 | 提取码 | 夸克分享提取码（当前站点统一为 `keke`） |
 | 解压码 | 压缩包解压密码（`kekehxl`） |
 | 分类 | 固定「鸣潮Mod」 |
@@ -1037,6 +1038,8 @@ python web_status.py --host 0.0.0.0 --port 8765
 | `.bat` 报「不是内部或外部命令」乱码 | `.bat` 里写了中文注释 | **`.bat` 必须纯 ASCII**（cmd 按 GBK 解码会拆坏行） |
 | arca.live 日志频繁「验证码未通过」 | Cloudflare 升级风控 / 出口 IP 被标记 | 调大 `poll.cf_wait_seconds`；仍不行则需换出口 |
 | 可可站日志连续「登录后仍返回密码表单」 | `cookies.json` 里残留过期的 `bid_1_password_protected_auth`：站点换了签名密钥后，插件看到旧 cookie 就把密码表单原样返回（密码其实是对的）；常驻进程内存里的旧 cookie 不会自己消失 —— 2026-11-18 07:55 起因此连续 29 小时一条都没采到 | `login()` 现在会先扣掉这条 cookie 再登录（已验证带旧 jar 也能登上）；线上仍复现就 `rm cookies.json && sudo systemctl restart kekehxl-watcher` |
+| 可可站某天整批更新没入库，日志只有「发现 N 个新商品，但均无网盘链接（已跳过）」 | 站点改版：当天 14 条只挂 MEGA，旧解析器「没有夸克链接就丢弃」把整批静默跳过（2026-12-05 踩过）。这批 ID 已被记进 `state.json` 的 `seen_ids`，改完解析器也不会自动重采 | 解析器现在夸克/MEGA 都认（`MEGA链接` 列）。补采：停服务 → 备份 `state.json` → 从 `seen_ids` 里删掉当天那批 `product_id` → `python3 run_once.py` → 启服务 |
+| 可可站日志整段 `Failed to resolve 'www.mowink.org'` | 站点换 DNS 后服务器解析器缓存了 NXDOMAIN（2026-12-05 00:00–16:41 连续报错） | 等 DNS 生效或 `sudo systemctl restart systemd-resolved`；恢复后先用 `python3 run_once.py` 确认能登录，再看是否有被跳过的批次 |
 | 下载看板「重试」点了没反应 | 下载器那一轮还活着（`state.*.downloads.json.run.lock`），分段重试卡在代理抖动的退避里；旧的 `retry_entries` 见到锁就直接拒绝，只回一句「请等本轮结束后再重试」 | 看板工具栏点**「强制重跑」**（`POST /api/retry {"scope":"failed","force":true}`）：先 `taskkill /T /F` 杀掉守着队列的进程、删 run.lock，再重排＋重新拉起。进程活着但日志 20 分钟不动时，看板顶部也会自带这条提示 |
 | arca-watcher 被 systemd 重启 | 触及 `MemoryMax=900M` | 正常自愈；若频繁则调大间隔或换更大内存的机器 |
 | 服务器内存吃紧 | Chromium 峰值 | 先 `systemctl stop arca-watcher` 让出内存，再排查 |

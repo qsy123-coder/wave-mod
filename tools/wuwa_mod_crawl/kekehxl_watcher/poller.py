@@ -21,9 +21,10 @@ GALLERY_SPEC = {
     "link_col": "网站页面链接",
     "title_col": "mod名称",
     "tag_cols": ["日期", "分类", "角色标签", "提取码"],
-    "pill_cols": ["夸克链接"],
+    "pill_cols": ["夸克链接", "MEGA链接"],
     # (链接列, 提取码列) —— 用于生成"可整段复制去转存"的汇总
-    "netdisk_pairs": [("夸克链接", "提取码")],
+    # MEGA 没有提取码（key 在链接 # 后面），code_col 留空
+    "netdisk_pairs": [("夸克链接", "提取码"), ("MEGA链接", "")],
 }
 
 log = logging.getLogger("poller")
@@ -120,7 +121,7 @@ def poll_once(
     all_fetched_ids = [str(it["id"]) for it in items]
 
     if not rows:
-        log.warning("发现 %d 个新商品，但均无夸克链接（已跳过）", len(fresh_items))
+        log.warning("发现 %d 个新商品，但均无网盘链接（已跳过）", len(fresh_items))
         store.mark_seen(all_fetched_ids)
         store.state["initialized"] = True
         store.save_state()
@@ -150,7 +151,8 @@ def poll_once(
                 f"{meta['source_name']}监测已启动 · 基线 {len(rows)} 条",
                 "首次运行，已把近期 mod 归档为基线。\n\n"
                 + "\n".join(
-                    f"- {r['mod名称']}（{r['日期']}）\n  {r['夸克链接']}" for r in rows[:15]
+                    f"- {r['mod名称']}（{r['日期']}）\n  {r['夸克链接'] or r['MEGA链接']}"
+                    for r in rows[:15]
                 ),
             )
         else:

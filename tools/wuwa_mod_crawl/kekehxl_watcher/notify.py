@@ -136,10 +136,16 @@ class Notifier:
         title = f"{label}更新 · 发现 {n} 个新 Mod"
         lines = [f"**{label}** 本轮发现 **{n}** 个新 Mod：\n"]
         for row in rows[:15]:
+            # 2026-12-05 起站点有整批只挂 MEGA 链接的更新，两个都认
+            if row.get("夸克链接"):
+                link_line = f"  - 夸克：{row['夸克链接']}"
+                if row.get("提取码"):
+                    link_line += f"  提取码 `{row['提取码']}`"
+            else:
+                link_line = f"  - MEGA：{row.get('MEGA链接', '')}"
             lines.append(
                 f"- **{row['mod名称']}**（{row['日期']}）\n"
-                f"  - 夸克：{row['夸克链接']}"
-                + (f"  提取码 `{row['提取码']}`" if row.get("提取码") else "")
+                + link_line
                 + f"\n  - 页面：{row['网站页面链接']}"
             )
         if n > 15:
